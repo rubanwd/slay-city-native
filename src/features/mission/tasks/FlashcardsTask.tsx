@@ -1,13 +1,12 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
-import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import type { FlashcardsContent } from "@slay/core";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
-import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
+import { SlayButton, SlayImage, SlayPressable, SlayText } from "~/components/ui";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 import { imageSource } from "~/lib/imageSource";
 
@@ -92,7 +91,9 @@ export function FlashcardsTask({ content, onComplete, actionLabel }: TaskProps<F
             end={{ x: 1, y: 1 }}
             style={[styles.card, styles.front]}
           >
-            {picture ? <Image source={picture} style={styles.picture} contentFit="cover" accessible={false} /> : null}
+            {picture ? (
+              <SlayImage source={picture} recyclingKey={`${index}:${card.imageUrl}`} style={styles.picture} accessible={false} />
+            ) : null}
             <SlayText variant="h1" weight="900" style={styles.center}>
               {card.front}
             </SlayText>
@@ -152,6 +153,6 @@ const styles = StyleSheet.create({
   },
   front: { borderColor: colors.cyan, boxShadow: `0 0 40px -10px ${withAlpha(colors.cyan, 0.5)}` },
   back: { borderColor: colors.limeGreen, boxShadow: `0 0 40px -10px ${withAlpha(colors.limeGreen, 0.5)}` },
-  picture: { width: 112, height: 112, borderRadius: radii.lg, backgroundColor: alpha.white5 },
+  picture: { width: 112, height: 112, borderRadius: radii.lg },
   caption: { textTransform: "uppercase", letterSpacing: 2 },
 });
