@@ -92,8 +92,9 @@ OTA update. When a merge changes native code (a new package with native code,
 `app.json` native fields, permissions, the app icons), the same workflow sees
 that no Android production build has the new fingerprint and runs
 `eas build --profile production --platform android --auto-submit` itself:
-testers get the new build from Play's internal track (allow ~30 min for the
-build, the submission and Play's processing). iOS is not automated yet.
+testers get the new build from Play's closed testing track (allow ~30 min
+for the build and the submission, plus Google's review of the release, which
+can take from a few hours to a few days). iOS is not automated yet.
 
 ## Environment
 
