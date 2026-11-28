@@ -170,6 +170,58 @@ describe("snake_game", () => {
     expect(screen.getByText("You collected every letter!")).toBeTruthy();
   });
 
+  /**
+   * react-native-web reports no window height in jsdom, so the board is its 180pt floor: 12pt cells on a 14pt
+   * pitch, starting 5pt in (border plus padding). A cell's centre is 11 + 14n.
+   */
+  const touchCell = (x: number, y: number) => {
+    const board = screen.getByLabelText("Snake board");
+    fireEvent.mouseDown(board, { clientX: 11 + 14 * x, clientY: 11 + 14 * y, buttons: 1 });
+    fireEvent.mouseUp(board, { clientX: 11 + 14 * x, clientY: 11 + 14 * y });
+  };
+  const swipe = (dx: number, dy: number) => {
+    const board = screen.getByLabelText("Snake board");
+    fireEvent.mouseDown(board, { clientX: 90, clientY: 90, buttons: 1 });
+    fireEvent.mouseMove(board, { clientX: 90 + dx, clientY: 90 + dy, buttons: 1 });
+    fireEvent.mouseUp(board, { clientX: 90 + dx, clientY: 90 + dy });
+  };
+
+  it("crawls to a tapped cell, an L at a time", () => {
+    start();
+    // From (5,6) heading right: up six to (5,0), then left five onto A.
+    touchCell(0, 0);
+    tick(TICK * 11);
+    expect(screen.getByLabelText("Next letter: B")).toBeTruthy();
+
+    // B at (1,0) is straight behind: aside (down, not through the top edge), across and back up.
+    touchCell(1, 0);
+    tick(TICK * 3);
+    expect(screen.getByText("You collected every letter!")).toBeTruthy();
+  });
+
+  it("drops a tap's target when the D-pad takes over", () => {
+    start();
+    touchCell(0, 11);
+    // Already heading right, so nothing queues — but the target is gone all the same.
+    steer("right");
+    tick(TICK * 6);
+    steer("up");
+    tick(TICK * 6);
+    steer("right");
+    tick(TICK * 2);
+    expect(screen.getByText("You collected every letter!")).toBeTruthy();
+  });
+
+  it("turns on a swipe across the board", () => {
+    start();
+    tick(TICK * 6);
+    swipe(0, -60);
+    tick(TICK * 6);
+    swipe(60, 0);
+    tick(TICK * 2);
+    expect(screen.getByText("You collected every letter!")).toBeTruthy();
+  });
+
   it("ends the run on its own tail and offers a retry", () => {
     // ABCD lies along the top row; eating A, B and C grows the snake to six.
     start("ABCD");

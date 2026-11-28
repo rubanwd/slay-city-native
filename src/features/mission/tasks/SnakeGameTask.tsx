@@ -1,5 +1,21 @@
-import { memo, useEffect, useRef, useState } from "react";
-import { AppState, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  AppState,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type GestureResponderEvent,
+} from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 
 import {
   cellKey as key,
@@ -14,8 +30,12 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { useAppStateAwareInterval } from "~/hooks/useAppStateAwareInterval";
+import { useReducedMotion } from "~/hooks/useReducedMotion";
+import { haptic } from "~/lib/haptics";
 
 import type { TaskProps } from "../taskContract";
+import { cellAtPoint, steerToward, swipeDirection } from "./snakeSteer";
+import { EatBurst, Floor, LetterPiece, SnakeHead, SnakeSegment, TargetMarker, type BoardGeometry } from "./SnakeSprites";
 
 const TICK_MS = 260;
 /** Wrong-letter flash duration, in game ticks. */
@@ -24,8 +44,14 @@ const FLASH_TICKS = 2;
 const GAP = 2;
 const PAD = 3;
 const BORDER = 2;
-/** What the board leaves of the window's height for the header, word, D-pad and footer. */
-const CHROME_HEIGHT = 470;
+/**
+ * What the board leaves of the window's height for everything else on the
+ * mission screen: its header and task banner, the prompt, the word, the D-pad
+ * and the skip link. Measured on a 400×889pt Android, with room to spare.
+ */
+const CHROME_HEIGHT = 520;
+/** How far a finger travels on the board before it counts as a swipe, not a tap. */
+const SWIPE_PX = 22;
 
 type Status = "idle" | "playing" | "paused" | "dead" | "won";
 
@@ -41,6 +67,12 @@ interface GameState {
   status: Status;
   /** Ticks remaining on the wrong-letter flash; counts down in the game loop. */
   flashTicks: number;
+  /** Where a tap on the board sent the snake; cleared on arrival or by the D-pad. */
+  target: Cell | null;
+  /** The letter eaten last, for its burst on the board. */
+  lastEaten: LetterCell | null;
+  /** Out-of-order letters bumped into this run; each one shakes the board. */
+  bumps: number;
 }
 
 const INITIAL_SNAKE: Cell[] = [
@@ -81,6 +113,9 @@ function createGame(word: string, status: Status): GameState {
     collected: 0,
     status,
     flashTicks: 0,
+    target: null,
+    lastEaten: null,
+    bumps: 0,
   };
 }
 
@@ -88,13 +123,17 @@ function createGame(word: string, status: Status): GameState {
 function step(prev: GameState, word: string, turn: Direction | undefined): GameState {
   if (prev.status !== "playing") return prev;
 
-  prev = { ...prev, flashTicks: Math.max(0, prev.flashTicks - 1) };
-  const direction = turn ?? prev.direction;
+  // A D-pad turn overrides a tap; otherwise a tap's target steers.
+  let target = turn ? null : prev.target;
+  const direction = turn ?? (target ? steerToward(prev.snake, prev.direction, target) : prev.direction);
   const head = nextHead(prev.snake[0], direction);
+  if (target && key(target) === key(head)) target = null;
+
+  prev = { ...prev, direction, target, flashTicks: Math.max(0, prev.flashTicks - 1) };
 
   // The tail cell frees up as the snake moves, so it isn't a collision.
   const hitSelf = prev.snake.slice(0, -1).some((cell) => key(cell) === key(head));
-  if (hitSelf) return { ...prev, direction, status: "dead" };
+  if (hitSelf) return { ...prev, status: "dead" };
 
   const letter = prev.letters.find((cell) => key(cell) === key(head));
 
@@ -105,28 +144,17 @@ function step(prev: GameState, word: string, turn: Direction | undefined): GameS
     const snake = [head, ...prev.snake]; // grow: keep the tail
     const letters = prev.letters.filter((cell) => key(cell) !== key(head));
     const status = collected === word.length ? "won" : prev.status;
-    return { ...prev, direction, snake, collected, letters, status };
+    return { ...prev, snake, collected, letters, status, lastEaten: letter };
   }
 
   const snake = [head, ...prev.snake.slice(0, -1)];
 
   // Out-of-order letter: it stays put and costs only a flash, so a wrong
   // guess never strands the student mid-word.
-  if (letter) return { ...prev, direction, snake, flashTicks: FLASH_TICKS };
+  if (letter) return { ...prev, snake, flashTicks: FLASH_TICKS, bumps: prev.bumps + 1 };
 
-  return { ...prev, direction, snake };
+  return { ...prev, snake };
 }
-
-/** The empty 12×12 floor. It never changes, so it never re-renders with the game. */
-const Floor = memo(function Floor({ cell }: { cell: number }) {
-  return (
-    <View style={[styles.floor, { width: GRID * cell + (GRID - 1) * GAP }]}>
-      {Array.from({ length: GRID * GRID }, (_, index) => (
-        <View key={index} style={[styles.floorCell, { width: cell, height: cell }]} />
-      ))}
-    </View>
-  );
-});
 
 /**
  * Port of upstream's `SnakeGameTask`: every letter of the word is scattered on
@@ -138,16 +166,20 @@ const Floor = memo(function Floor({ cell }: { cell: number }) {
  * - The tick is a `useAppStateAwareInterval`, and leaving the app pauses the
  *   game outright: the board is kept exactly as it was and waits behind a
  *   Resume card, so the snake never lurches on return or dies unseen.
- * - The D-pad answers on press-in, not release, with 60pt buttons centred
- *   under the board for one thumb; the web's arrow-key handler is gone.
- * - Only the snake and the letters move. The floor is drawn once and laid
- *   under them, so a tick re-renders a handful of views, not 144 (AC3).
+ * - Three ways to steer, all answering on touch-down: tap a cell and the snake
+ *   crawls there (an L, never through a wrapping edge); swipe on the board; or
+ *   the D-pad, laid out as a keyboard's inverted T so its four keys take two
+ *   rows, not three, and stay on screen under the board.
+ * - The snake is drawn as one: beads glide cell to cell on the UI thread, the
+ *   head turns, blinks, flicks its tongue and gulps each letter. The floor is
+ *   drawn once under them, so a tick re-renders a handful of views, not 144 (AC3).
  * - The Ready / Game over / Won cards cover the game, not the whole screen as
  *   the web's portal does, so the mission's exit and skip stay reachable.
  */
 export function SnakeGameTask({ content, onComplete, actionLabel }: TaskProps<SnakeGameContent>) {
   const { word, translation, prompt } = content;
   const { height: windowHeight } = useWindowDimensions();
+  const reduced = useReducedMotion();
   const [game, setGame] = useState<GameState>(() => createGame(word, "idle"));
   const [width, setWidth] = useState<number | null>(null);
 
@@ -175,23 +207,75 @@ export function SnakeGameTask({ content, onComplete, actionLabel }: TaskProps<Sn
     return () => subscription.remove();
   }, []);
 
+  // Feel every moment without looking: a letter eaten, a wrong one, a crash.
+  useEffect(() => {
+    if (game.collected > 0) haptic("correct");
+  }, [game.collected]);
+  useEffect(() => {
+    if (game.bumps > 0) haptic("wrong");
+  }, [game.bumps]);
+  useEffect(() => {
+    if (game.status === "dead") haptic("wrong");
+  }, [game.status]);
+
+  // A wrong letter or a crash shakes the board.
+  const shake = useSharedValue(0);
+  const crashed = game.status === "dead";
+  useEffect(() => {
+    if (reduced || (game.bumps === 0 && !crashed)) return;
+    shake.value = withSequence(
+      withTiming(-6, { duration: 45 }),
+      withTiming(6, { duration: 70 }),
+      withTiming(-4, { duration: 60 }),
+      withTiming(0, { duration: 50 }),
+    );
+  }, [game.bumps, crashed, reduced, shake]);
+  const shaking = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
+
   const reset = (status: Status) => {
     turnQueue.current = [];
     setGame(createGame(word, status));
   };
 
+  /** A D-pad press or a swipe: a turn, and the end of any tap's target. */
   const turn = (direction: Direction) => {
     if (gameRef.current.status !== "playing") return;
+    setGame((prev) => (prev.target ? { ...prev, target: null } : prev));
     const last = turnQueue.current.at(-1) ?? gameRef.current.direction;
     if (direction === last || direction === OPPOSITE[last]) return;
     turnQueue.current.push(direction);
+  };
+
+  /** A tap on the board: crawl to that cell. */
+  const aim = (cell: Cell) => {
+    if (gameRef.current.status !== "playing") return;
+    turnQueue.current = [];
+    setGame((prev) => ({ ...prev, target: key(cell) === key(prev.snake[0]) ? null : cell }));
   };
 
   // Square, as wide as the task allows but short enough to leave the D-pad on screen.
   const board = width === null ? 0 : Math.max(180, Math.min(width, windowHeight - CHROME_HEIGHT));
   // Whole points, so the floor's 12 cells a row never wrap on a rounding error.
   const cell = board === 0 ? 0 : Math.floor((board - BORDER * 2 - PAD * 2 - GAP * (GRID - 1)) / GRID);
-  const at = (c: Cell) => ({ left: PAD + c.x * (cell + GAP), top: PAD + c.y * (cell + GAP), width: cell, height: cell });
+  const geo: BoardGeometry = { cell, pitch: cell + GAP, pad: PAD };
+
+  // Taps aim on touch-down; a drag past SWIPE_PX turns instead, once per touch.
+  const touch = useRef<{ x: number; y: number; swiped: boolean } | null>(null);
+  const onTouchStart = (event: GestureResponderEvent) => {
+    const { locationX, locationY, pageX, pageY } = event.nativeEvent;
+    touch.current = { x: pageX, y: pageY, swiped: false };
+    aim(cellAtPoint(locationX, locationY, geo.pitch, BORDER + PAD));
+  };
+  const onTouchMove = (event: GestureResponderEvent) => {
+    const start = touch.current;
+    if (!start || start.swiped) return;
+    const direction = swipeDirection(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y, SWIPE_PX);
+    if (!direction) return;
+    start.swiped = true;
+    turn(direction);
+  };
+
+  const head = game.snake[0];
 
   return (
     <View style={styles.wrap}>
@@ -206,43 +290,71 @@ export function SnakeGameTask({ content, onComplete, actionLabel }: TaskProps<Sn
         ) : null}
       </View>
 
-      {/* Every letter starts visible and clears as it's collected; the next one glows. */}
+      {/* Each letter turns green as it's eaten; the next one breathes. */}
       <View style={styles.word} accessible accessibilityLabel={`Next letter: ${word[game.collected] ?? "none"}`}>
-        {word.split("").map((char, index) => {
-          const done = index < game.collected;
-          const next = index === game.collected;
-          return (
-            <View key={index} style={[styles.wordTile, done ? styles.tileDone : next ? styles.tileNext : styles.tileOpen]}>
-              <SlayText variant="h3" weight="900">
-                {done ? "" : char}
-              </SlayText>
-            </View>
-          );
-        })}
+        {word.split("").map((char, index) => (
+          <WordTile
+            key={index}
+            char={char}
+            state={index < game.collected ? "done" : index === game.collected ? "next" : "open"}
+            reduced={reduced}
+          />
+        ))}
       </View>
 
       <View style={styles.stage} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         {board > 0 ? (
-          <View
-            style={[styles.board, { width: board, height: board }, game.flashTicks > 0 && styles.boardFlash]}
-            accessibilityLabel="Snake board"
-          >
-            <Floor cell={cell} />
-            {game.letters.map((letter) => (
-              <View key={`${letter.x},${letter.y}`} style={[styles.piece, styles.letter, at(letter)]}>
-                <SlayText variant="label" weight="900" style={[styles.letterText, { fontSize: Math.max(9, Math.round(cell * 0.45)) }]}>
-                  {letter.char}
-                </SlayText>
+          <Animated.View style={shaking}>
+            <View
+              style={[styles.board, { width: board, height: board }, game.flashTicks > 0 && styles.boardFlash]}
+              accessibilityLabel="Snake board"
+              accessibilityHint="Tap where the snake should go, or swipe to turn it"
+              onStartShouldSetResponder={() => true}
+              onMoveShouldSetResponder={() => true}
+              onResponderTerminationRequest={() => false}
+              onResponderGrant={onTouchStart}
+              onResponderMove={onTouchMove}
+              onResponderRelease={() => (touch.current = null)}
+              onResponderTerminate={() => (touch.current = null)}
+            >
+              {/* Nothing inside takes touches, so every tap lands on the board with offsets from its corner. */}
+              <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                <Floor geo={geo} />
+                {game.target ? <TargetMarker cell={game.target} geo={geo} reduced={reduced} /> : null}
+                {game.letters.map((letter, index) => (
+                  <LetterPiece key={`${letter.x},${letter.y}`} cell={letter} char={letter.char} order={index} geo={geo} reduced={reduced} />
+                ))}
+                {game.lastEaten ? (
+                  <EatBurst key={game.collected} cell={game.lastEaten} char={game.lastEaten.char} geo={geo} reduced={reduced} />
+                ) : null}
+                {/* Tail first, so each bead sits on top of the one behind it and the head on top of all. */}
+                {game.snake
+                  .map((segment, index) =>
+                    index === 0 ? null : (
+                      <SnakeSegment
+                        // Segments keep their position in the body, so each view glides from its last cell.
+                        key={index}
+                        cell={segment}
+                        index={index}
+                        length={game.snake.length}
+                        geo={geo}
+                        tickMs={TICK_MS}
+                        reduced={reduced}
+                      />
+                    ),
+                  )
+                  .reverse()}
+                <SnakeHead
+                  cell={head}
+                  direction={game.direction}
+                  geo={geo}
+                  tickMs={TICK_MS}
+                  reduced={reduced}
+                  gulps={game.collected}
+                />
               </View>
-            ))}
-            {game.snake.map((segment, index) => (
-              <View
-                // Segments keep their position in the body, so React reuses the same views as it moves.
-                key={index}
-                style={[styles.piece, index === 0 ? styles.head : styles.body, at(segment)]}
-              />
-            ))}
-          </View>
+            </View>
+          </Animated.View>
         ) : null}
 
         {game.status !== "playing" ? (
@@ -261,8 +373,8 @@ export function SnakeGameTask({ content, onComplete, actionLabel }: TaskProps<Sn
                     Ready?
                   </SlayText>
                   <SlayText variant="body" color={alpha.white70} style={styles.center}>
-                    All the letters are on the board. Eat them in the word&apos;s order, avoid your own tail, and you can
-                    pass through the edges.
+                    Eat the letters in the word&apos;s order and avoid your own tail. Tap where the snake should go,
+                    swipe, or use the arrows — the edges wrap round.
                   </SlayText>
                   <SlayButton variant="green" size="lg" onPress={() => reset("playing")}>
                     Start
@@ -308,13 +420,51 @@ export function SnakeGameTask({ content, onComplete, actionLabel }: TaskProps<Sn
         ) : null}
       </View>
 
+      {/* An inverted T, as on a keyboard: two rows instead of three, so it fits under the board. */}
       <View style={styles.dpad}>
-        <DPadButton direction="up" label="▲" onPress={turn} style={styles.up} />
-        <DPadButton direction="left" label="◀" onPress={turn} style={styles.left} />
-        <DPadButton direction="right" label="▶" onPress={turn} style={styles.right} />
-        <DPadButton direction="down" label="▼" onPress={turn} style={styles.down} />
+        <View style={styles.dpadRow}>
+          <DPadButton direction="up" label="▲" onPress={turn} active={game.direction === "up"} />
+        </View>
+        <View style={styles.dpadRow}>
+          <DPadButton direction="left" label="◀" onPress={turn} active={game.direction === "left"} />
+          <DPadButton direction="down" label="▼" onPress={turn} active={game.direction === "down"} />
+          <DPadButton direction="right" label="▶" onPress={turn} active={game.direction === "right"} />
+        </View>
       </View>
     </View>
+  );
+}
+
+/** One letter of the word above the board. */
+function WordTile({ char, state, reduced }: { char: string; state: "done" | "next" | "open"; reduced: boolean }) {
+  const pop = useSharedValue(1);
+  const breathe = useSharedValue(0);
+
+  useEffect(() => {
+    if (state !== "done" || reduced) return;
+    pop.value = withSequence(withTiming(1.3, { duration: 110 }), withSpring(1, { damping: 6, stiffness: 200 }));
+  }, [state, reduced, pop]);
+
+  useEffect(() => {
+    if (state !== "next" || reduced) {
+      cancelAnimation(breathe);
+      breathe.value = 0;
+      return;
+    }
+    breathe.value = withRepeat(withTiming(1, { duration: 700, easing: Easing.inOut(Easing.ease) }), -1, true);
+    return () => cancelAnimation(breathe);
+  }, [state, reduced, breathe]);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: pop.value * (1 + 0.07 * breathe.value) }] }));
+
+  return (
+    <Animated.View
+      style={[styles.wordTile, state === "done" ? styles.tileDone : state === "next" ? styles.tileNext : styles.tileOpen, style]}
+    >
+      <SlayText variant="h3" weight="900" color={state === "done" ? colors.limeGreen : undefined}>
+        {char}
+      </SlayText>
+    </Animated.View>
   );
 }
 
@@ -322,12 +472,13 @@ function DPadButton({
   direction,
   label,
   onPress,
-  style,
+  active,
 }: {
   direction: Direction;
   label: string;
   onPress: (direction: Direction) => void;
-  style: StyleProp<ViewStyle>;
+  /** The way the snake is heading right now. */
+  active: boolean;
 }) {
   return (
     <SlayPressable
@@ -337,17 +488,18 @@ function DPadButton({
       hitSlop={4}
       // On press-in, as the web's pointerdown: a release-time press lands a beat late.
       onPressIn={() => onPress(direction)}
-      style={({ pressed }) => [styles.pad, style, pressed && styles.padPressed]}
+      style={({ pressed }) => [styles.pad, active && styles.padActive, pressed && styles.padPressed]}
     >
-      <SlayText variant="h3" color={alpha.white80} accessible={false}>
+      <SlayText variant="h3" color={active ? colors.limeGreen : alpha.white80} accessible={false}>
         {label}
       </SlayText>
     </SlayPressable>
   );
 }
 
-/** One D-pad button, and the gap between them — upstream's `h-14 w-14 gap-2`. */
-const PAD_SIZE = 60;
+/** One D-pad key and the gap between keys — wider than tall, like a keyboard's arrows. */
+const PAD_W = 64;
+const PAD_H = 52;
 const PAD_GAP = 8;
 
 const styles = StyleSheet.create({
@@ -356,7 +508,10 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   word: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 },
   wordTile: { width: 36, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, borderWidth: 1 },
-  tileDone: { borderColor: alpha.white10, backgroundColor: withAlpha(colors.white, 0.03) },
+  tileDone: {
+    borderColor: withAlpha(colors.limeGreen, 0.6),
+    backgroundColor: withAlpha(colors.limeGreen, 0.12),
+  },
   tileNext: {
     borderColor: colors.limeGreen,
     backgroundColor: withAlpha(colors.limeGreen, 0.15),
@@ -368,23 +523,11 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: radii.lg,
     borderWidth: BORDER,
-    borderColor: alpha.white20,
-    backgroundColor: withAlpha(colors.black, 0.5),
+    borderColor: withAlpha(colors.limeGreen, 0.25),
+    backgroundColor: withAlpha(colors.black, 0.6),
+    boxShadow: `0 0 24px 2px ${withAlpha(colors.limeGreen, 0.08)}`,
   },
   boardFlash: { borderColor: colors.neonPink, boxShadow: `0 0 20px 4px ${withAlpha(colors.neonPink, 0.35)}` },
-  floor: { flexDirection: "row", flexWrap: "wrap", gap: GAP, margin: PAD },
-  floorCell: { borderRadius: 3, backgroundColor: withAlpha(colors.white, 0.04) },
-  piece: { position: "absolute", borderRadius: 3 },
-  head: { backgroundColor: colors.limeGreen, boxShadow: `0 0 6px 1px ${withAlpha(colors.limeGreen, 0.7)}` },
-  body: { backgroundColor: withAlpha(colors.limeGreen, 0.6) },
-  letter: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: withAlpha(colors.cyan, 0.4),
-    backgroundColor: withAlpha(colors.cyan, 0.2),
-  },
-  letterText: { letterSpacing: 0 },
   overlay: {
     position: "absolute",
     top: 0,
@@ -411,21 +554,24 @@ const styles = StyleSheet.create({
   cardReady: { borderColor: withAlpha(colors.cyan, 0.5), boxShadow: `0 0 50px 10px ${withAlpha(colors.cyan, 0.2)}` },
   cardDead: { borderColor: withAlpha(colors.neonPink, 0.6), boxShadow: `0 0 50px 10px ${withAlpha(colors.neonPink, 0.3)}` },
   cardWon: { borderColor: withAlpha(colors.limeGreen, 0.6), boxShadow: `0 0 50px 10px ${withAlpha(colors.limeGreen, 0.3)}` },
-  dpad: { alignSelf: "center", width: PAD_SIZE * 3 + PAD_GAP * 2, height: PAD_SIZE * 3 + PAD_GAP * 2 },
+  dpad: { alignSelf: "center", alignItems: "center", gap: PAD_GAP },
+  dpadRow: { flexDirection: "row", gap: PAD_GAP },
   pad: {
-    position: "absolute",
-    width: PAD_SIZE,
-    height: PAD_SIZE,
+    width: PAD_W,
+    height: PAD_H,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: alpha.white20,
     backgroundColor: withAlpha(colors.white, 0.07),
+    boxShadow: `0 3px 0 0 ${withAlpha(colors.black, 0.6)}`,
   },
-  padPressed: { borderColor: withAlpha(colors.cyan, 0.6), backgroundColor: withAlpha(colors.cyan, 0.2) },
-  up: { top: 0, left: PAD_SIZE + PAD_GAP },
-  left: { top: PAD_SIZE + PAD_GAP, left: 0 },
-  right: { top: PAD_SIZE + PAD_GAP, left: (PAD_SIZE + PAD_GAP) * 2 },
-  down: { top: (PAD_SIZE + PAD_GAP) * 2, left: PAD_SIZE + PAD_GAP },
+  padActive: { borderColor: withAlpha(colors.limeGreen, 0.45), backgroundColor: withAlpha(colors.limeGreen, 0.1) },
+  padPressed: {
+    borderColor: withAlpha(colors.cyan, 0.6),
+    backgroundColor: withAlpha(colors.cyan, 0.2),
+    transform: [{ translateY: 2 }, { scale: 0.96 }],
+    boxShadow: `0 1px 0 0 ${withAlpha(colors.black, 0.6)}`,
+  },
 });
