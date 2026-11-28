@@ -7,9 +7,11 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { useBubbleBob } from "~/animations";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
+import { haptic } from "~/lib/haptics";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 
 import type { TaskProps } from "../taskContract";
+import { ResultBanner } from "./Feedback";
 
 /** How long a wrong bubble stays pink — upstream's 450ms. */
 const WRONG_FLASH_MS = 450;
@@ -92,9 +94,11 @@ export function BubblePopTask({ content, onComplete, actionLabel }: TaskProps<Bu
   const pop = (bubble: BubbleModel) => {
     if (won) return;
     if (bubble.correct) {
+      haptic("correct");
       setPopped((prev) => new Set(prev).add(bubble.id));
       return;
     }
+    haptic("wrong");
     setWrongId(bubble.id);
     if (flash.current) clearTimeout(flash.current);
     flash.current = setTimeout(() => setWrongId(null), WRONG_FLASH_MS);
@@ -123,11 +127,7 @@ export function BubblePopTask({ content, onComplete, actionLabel }: TaskProps<Bu
         ))}
       </View>
 
-      {won ? (
-        <SlayText variant="bodyStrong" weight="700" color={colors.limeGreen} style={styles.center} accessibilityLiveRegion="polite">
-          All popped! 🎉
-        </SlayText>
-      ) : null}
+      {won ? <ResultBanner ok>All popped! 🎉</ResultBanner> : null}
 
       <SlayButton variant="green" size="lg" disabled={!won} onPress={() => onComplete()}>
         {actionLabel}

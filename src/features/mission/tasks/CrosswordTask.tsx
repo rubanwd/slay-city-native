@@ -8,6 +8,7 @@ import { SlayButton, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
 import type { TaskProps } from "../taskContract";
+import { ResultBanner } from "./Feedback";
 import { NO_HELP_KEYBOARD } from "./AnswerInput";
 
 const cellKey = (r: number, c: number) => `${r},${c}`;
@@ -216,11 +217,8 @@ export function CrosswordTask({ content, onComplete, actionLabel }: TaskProps<Cr
         <ClueList title="Down" entries={clues.down} />
       </View>
 
-      {checked && !allCorrect ? (
-        <SlayText variant="bodyStrong" weight="700" color={colors.neonPink} style={styles.center} accessibilityLiveRegion="polite">
-          Not quite — check the red cells.
-        </SlayText>
-      ) : null}
+      {checked && !allCorrect ? <ResultBanner ok={false}>Not quite — check the red cells.</ResultBanner> : null}
+      {allCorrect ? <ResultBanner ok>Crossword complete! 🎉</ResultBanner> : null}
 
       {allCorrect ? (
         <SlayButton variant="green" size="lg" onPress={() => onComplete()}>

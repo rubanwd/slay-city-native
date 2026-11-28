@@ -6,6 +6,8 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
+import { PopIn, ResultBanner } from "./Feedback";
+
 /**
  * The pieces upstream's tap-to-arrange tasks (sentence builder, size order,
  * word scramble, letter fill, category sort — and reaction tap's word field)
@@ -52,22 +54,24 @@ export interface ChipProps {
   accessibilityLabel?: string;
 }
 
-/** A tappable word or letter. */
+/** A tappable word or letter. It pops in as it appears, so a tap visibly lands it in the tray. */
 export function Chip({ label, state, onPress, disabled, letter = false, accessibilityLabel }: ChipProps) {
   const look = CHIP[state];
   return (
-    <SlayPressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled, selected: state === "selected" }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[letter ? styles.letter : styles.word, look.box]}
-    >
-      <SlayText variant={letter ? "h3" : "bodyStrong"} weight={letter ? "900" : "700"} color={look.text}>
-        {label}
-      </SlayText>
-    </SlayPressable>
+    <PopIn>
+      <SlayPressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityState={{ disabled, selected: state === "selected" }}
+        disabled={disabled}
+        onPress={onPress}
+        style={[letter ? styles.letter : styles.word, look.box]}
+      >
+        <SlayText variant={letter ? "h3" : "bodyStrong"} weight={letter ? "900" : "700"} color={look.text}>
+          {label}
+        </SlayText>
+      </SlayPressable>
+    </PopIn>
   );
 }
 
@@ -82,23 +86,13 @@ export function ClearButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** The verdict line once the answer is built — and the `correct` or `wrong` haptic as it appears. */
+/** The verdict once the answer is built — a ✓/✗ banner, and the `correct` or `wrong` haptic as it appears. */
 export function Verdict({ ok, children }: { ok: boolean; children: string }) {
   useEffect(() => {
     haptic(ok ? "correct" : "wrong");
   }, [ok]);
 
-  return (
-    <SlayText
-      variant="bodyStrong"
-      weight="700"
-      color={ok ? colors.limeGreen : colors.neonPink}
-      accessibilityLiveRegion="polite"
-      style={styles.center}
-    >
-      {children}
-    </SlayText>
-  );
+  return <ResultBanner ok={ok}>{children}</ResultBanner>;
 }
 
 /** A wrapping row of chips. */
