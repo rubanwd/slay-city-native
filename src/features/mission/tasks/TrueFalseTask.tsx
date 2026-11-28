@@ -10,6 +10,7 @@ import { haptic } from "~/lib/haptics";
 import { imageSource } from "~/lib/imageSource";
 
 import type { TaskProps } from "../taskContract";
+import { ResultBanner } from "./Feedback";
 import { TaskPrompt } from "./TaskText";
 
 /**
@@ -72,15 +73,9 @@ export function TrueFalseTask({ content, onComplete, actionLabel }: TaskProps<Tr
       </View>
 
       {answered ? (
-        <SlayText
-          variant="bodyStrong"
-          weight="700"
-          color={isCorrect ? colors.limeGreen : colors.neonPink}
-          accessibilityLiveRegion="polite"
-          style={styles.center}
-        >
+        <ResultBanner ok={isCorrect}>
           {isCorrect ? "Correct! 🎉" : `Actually, that's ${isTrue ? "true" : "false"}.`}
-        </SlayText>
+        </ResultBanner>
       ) : null}
 
       <SlayButton variant="green" size="lg" disabled={!answered} onPress={() => onComplete()}>

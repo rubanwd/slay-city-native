@@ -5,8 +5,10 @@ import type { WordSearchContent } from "@slay/core";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
+import { haptic } from "~/lib/haptics";
 
 import type { TaskProps } from "../taskContract";
+import { ResultBanner } from "./Feedback";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 // Placement directions; selection accepts these and their reverses.
@@ -128,12 +130,15 @@ export function WordSearchTask({ content, onComplete, actionLabel }: TaskProps<W
     const match = placed.includes(word) ? word : placed.includes(reversed) ? reversed : null;
 
     if (match && !found.has(match)) {
+      haptic("correct");
       setFound((prev) => new Set(prev).add(match));
       setFoundCells((prev) => {
         const next = new Set(prev);
         cells.forEach((p) => next.add(cellKey(p.r, p.c)));
         return next;
       });
+    } else if (!match) {
+      haptic("wrong");
     }
     setFirst(null);
   };
@@ -203,9 +208,7 @@ export function WordSearchTask({ content, onComplete, actionLabel }: TaskProps<W
       </View>
 
       {won ? (
-        <SlayText variant="bodyStrong" weight="700" color={colors.limeGreen} style={styles.center} accessibilityLiveRegion="polite">
-          Every word found! 🎉
-        </SlayText>
+        <ResultBanner ok>Every word found! 🎉</ResultBanner>
       ) : (
         <SlayText variant="small" color={alpha.white60} style={styles.center}>
           Found {found.size} of {total}. Finish now to keep going — you&apos;ll earn a reward for the words you found.

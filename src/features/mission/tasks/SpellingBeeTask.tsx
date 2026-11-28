@@ -8,6 +8,7 @@ import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
 import type { TaskProps } from "../taskContract";
+import { ResultBanner } from "./Feedback";
 import { useSpokenWord } from "../useSpokenWord";
 import { AnswerInput } from "./AnswerInput";
 
@@ -76,19 +77,13 @@ export function SpellingBeeTask({ content, onComplete, actionLabel }: TaskProps<
       />
 
       {checked ? (
-        <SlayText
-          variant="bodyStrong"
-          weight="700"
-          color={isCorrect ? colors.limeGreen : colors.neonPink}
-          style={styles.center}
-          accessibilityLiveRegion="polite"
-        >
+        <ResultBanner ok={isCorrect}>
           {isCorrect
             ? translation
               ? `Correct — ${translation}! 🎉`
               : "Correct! 🎉"
             : `Not quite — it's spelled "${word}".`}
-        </SlayText>
+        </ResultBanner>
       ) : null}
 
       {!checked ? (

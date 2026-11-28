@@ -1,7 +1,10 @@
 import { forwardRef, useState } from "react";
 import { Platform, StyleSheet, TextInput, type TextInputProps } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { alpha, colors, fontFamilyByWeight, radii, typeScale, withAlpha } from "@slay/tokens";
+
+import { useShake } from "./Feedback";
 
 /**
  * Keyboard settings for a field whose answer is the lesson: no autocorrect, no
@@ -28,35 +31,39 @@ export interface AnswerInputProps extends TextInputProps {
 
 /**
  * The big centred answer field of upstream's typing tasks — `text-h3
- * font-bold`, a pink caret, and a green or pink border once checked.
+ * font-bold`, a pink caret, and a green or pink border once checked. A wrong
+ * answer shakes the field.
  */
 export const AnswerInput = forwardRef<TextInput, AnswerInputProps>(function AnswerInput(
   { state = "idle", style, onFocus, onBlur, ...rest },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
+  const shake = useShake(state === "wrong" ? 1 : 0);
   return (
-    <TextInput
-      maxFontSizeMultiplier={1.5}
-      ref={ref}
-      {...NO_HELP_KEYBOARD}
-      selectionColor={colors.neonPink}
-      placeholderTextColor={alpha.white50}
-      onFocus={(event) => {
-        setFocused(true);
-        onFocus?.(event);
-      }}
-      onBlur={(event) => {
-        setFocused(false);
-        onBlur?.(event);
-      }}
-      style={[
-        styles.field,
-        state === "right" ? styles.right : state === "wrong" ? styles.wrong : focused ? styles.focused : null,
-        style,
-      ]}
-      {...rest}
-    />
+    <Animated.View style={shake}>
+      <TextInput
+        maxFontSizeMultiplier={1.5}
+        ref={ref}
+        {...NO_HELP_KEYBOARD}
+        selectionColor={colors.neonPink}
+        placeholderTextColor={alpha.white50}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        style={[
+          styles.field,
+          state === "right" ? styles.right : state === "wrong" ? styles.wrong : focused ? styles.focused : null,
+          style,
+        ]}
+        {...rest}
+      />
+    </Animated.View>
   );
 });
 

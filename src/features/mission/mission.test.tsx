@@ -77,6 +77,12 @@ describe("MissionScreen", () => {
     );
   }
 
+  it("says what to do above every task: the goal, and how to play", () => {
+    renderMission();
+    expect(screen.getByRole("heading", { name: "Pick the right answer" })).toBeTruthy();
+    expect(screen.getByText("Read the question and tap the answer you think is correct.")).toBeTruthy();
+  });
+
   it("runs every task, then records a full completion and opens the reward screen", async () => {
     submitMissionCompletion.mockResolvedValue({ ok: true, alreadyCompleted: false, xpEarned: 30, coinsEarned: 10 });
     renderMission();

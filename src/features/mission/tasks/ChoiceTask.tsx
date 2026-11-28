@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { StyleSheet, View, type TextStyle, type ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
@@ -7,6 +8,10 @@ import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
 import type { TaskProps } from "../taskContract";
+import { ResultBanner, useBump, usePopIn, useShake } from "./Feedback";
+
+/** The letter badge on a list option, so "the answer is B" can be said aloud in class. */
+const BADGES = "ABCDEFGHIJ";
 
 /**
  * How the options are laid out — the four arrangements upstream's
@@ -61,57 +66,29 @@ export function ChoiceTask({
       {header(answered)}
 
       <View style={look.container} accessibilityRole="radiogroup">
-        {options.map((option, index) => {
-          const revealCorrect = answered && index === correctIndex;
-          const revealWrong = answered && selected === index && index !== correctIndex;
-          return (
-            <SlayPressable
-              // Options are plain strings and may repeat; their position is their identity.
-              key={index}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected === index, disabled: answered }}
-              accessibilityLabel={option}
-              disabled={answered}
-              onPress={() => {
-                haptic(index === correctIndex ? "correct" : "wrong");
-                setSelected(index);
-              }}
-              style={({ pressed }) => [
-                styles.option,
-                look.option,
-                revealCorrect ? styles.correct : revealWrong ? styles.wrong : look.idle,
-                pressed && !answered && styles.pressed,
-              ]}
-            >
-              <SlayText
-                variant={look.text.variant}
-                weight={look.text.weight}
-                color={revealCorrect ? colors.limeGreen : revealWrong ? colors.neonPink : colors.white}
-                style={look.label}
-              >
-                {option}
-              </SlayText>
-            </SlayPressable>
-          );
-        })}
+        {options.map((option, index) => (
+          <ChoiceOption
+            // Options are plain strings and may repeat; their position is their identity.
+            key={index}
+            index={index}
+            option={option}
+            look={look}
+            badge={layout === "list" ? BADGES[index] : undefined}
+            answered={answered}
+            selected={selected === index}
+            correct={index === correctIndex}
+            onPick={() => {
+              haptic(index === correctIndex ? "correct" : "wrong");
+              setSelected(index);
+            }}
+          />
+        ))}
       </View>
 
       {answered ? (
-        <View style={styles.verdict} accessibilityLiveRegion="polite">
-          <SlayText
-            variant="bodyStrong"
-            weight="700"
-            color={isCorrect ? colors.limeGreen : colors.neonPink}
-            style={styles.center}
-          >
-            {isCorrect ? successText : failText}
-          </SlayText>
-          {footnote ? (
-            <SlayText variant="small" color={alpha.white50} style={styles.center}>
-              {footnote}
-            </SlayText>
-          ) : null}
-        </View>
+        <ResultBanner ok={isCorrect} footnote={footnote}>
+          {isCorrect ? successText : failText}
+        </ResultBanner>
       ) : null}
 
       <SlayButton variant="green" size="lg" disabled={!answered} onPress={() => onComplete()}>
@@ -121,7 +98,80 @@ export function ChoiceTask({
   );
 }
 
+/**
+ * One option: it pops in a beat after the one before, and once answered the
+ * right one bumps and a wrong pick shakes, so the result is felt, not just read.
+ */
+function ChoiceOption({
+  index,
+  option,
+  look,
+  badge,
+  answered,
+  selected,
+  correct,
+  onPick,
+}: {
+  index: number;
+  option: string;
+  look: LayoutLook;
+  badge?: string;
+  answered: boolean;
+  selected: boolean;
+  correct: boolean;
+  onPick: () => void;
+}) {
+  const revealCorrect = answered && correct;
+  const revealWrong = answered && selected && !correct;
+  const pop = usePopIn(index * 70);
+  const shake = useShake(revealWrong ? 1 : 0);
+  const bump = useBump(revealCorrect ? 1 : 0, 1.05);
+  const tone = revealCorrect ? colors.limeGreen : revealWrong ? colors.neonPink : colors.white;
+
+  return (
+    <Animated.View style={[look.cell, pop]}>
+      <Animated.View style={[shake, bump]}>
+        <SlayPressable
+          accessibilityRole="radio"
+          accessibilityState={{ checked: selected, disabled: answered }}
+          accessibilityLabel={option}
+          disabled={answered}
+          onPress={onPick}
+          style={({ pressed }) => [
+            styles.option,
+            look.option,
+            badge ? styles.withBadge : null,
+            revealCorrect ? styles.correct : revealWrong ? styles.wrong : look.idle,
+            pressed && !answered && styles.pressed,
+          ]}
+        >
+          {badge ? (
+            <View
+              style={[styles.badge, revealCorrect || revealWrong ? { borderColor: tone } : null]}
+              accessible={false}
+            >
+              <SlayText variant="small" weight="900" color={revealCorrect || revealWrong ? tone : alpha.white60}>
+                {revealCorrect ? "✓" : revealWrong ? "✗" : badge}
+              </SlayText>
+            </View>
+          ) : null}
+          <SlayText
+            variant={look.text.variant}
+            weight={look.text.weight}
+            color={tone}
+            style={[look.label, badge ? styles.shrink : null]}
+          >
+            {option}
+          </SlayText>
+        </SlayPressable>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 interface LayoutLook {
+  /** Sizes the option inside the options container — a grid tile's share of the row. */
+  cell: ViewStyle;
   container: ViewStyle;
   option: ViewStyle;
   idle: ViewStyle;
@@ -135,6 +185,7 @@ const tileRow: ViewStyle = { flexDirection: "row", flexWrap: "wrap", gap: 12 };
 const LAYOUTS: Record<ChoiceLayout, LayoutLook> = {
   list: {
     container: { gap: 12 },
+    cell: {},
     option: { minHeight: 56, paddingHorizontal: 20, paddingVertical: 16 },
     idle,
     label: {},
@@ -143,22 +194,25 @@ const LAYOUTS: Record<ChoiceLayout, LayoutLook> = {
   grid: {
     container: tileRow,
     // Two per row: half the row less half the gap.
-    option: { flexBasis: "47%", flexGrow: 1, minHeight: 72, alignItems: "center", paddingHorizontal: 16, paddingVertical: 24 },
+    cell: { flexBasis: "47%", flexGrow: 1 },
+    option: { minHeight: 72, alignItems: "center", paddingHorizontal: 16, paddingVertical: 24 },
     idle,
     label: { textAlign: "center" },
     text: { variant: "bodyStrong", weight: "700" },
   },
   numbers: {
     container: tileRow,
-    option: { flexBasis: "21%", flexGrow: 1, minHeight: 64, alignItems: "center", paddingVertical: 20 },
+    cell: { flexBasis: "21%", flexGrow: 1 },
+    option: { minHeight: 64, alignItems: "center", paddingVertical: 20 },
     idle,
     label: { textAlign: "center" },
     text: { variant: "h3", weight: "900" },
   },
   replies: {
     container: { alignItems: "flex-end", gap: 8 },
+    cell: { maxWidth: "85%" },
     // The speech bubble's tail sits top-right, as upstream's rounded-tr-sm.
-    option: { maxWidth: "85%", paddingHorizontal: 16, paddingVertical: 12, borderTopRightRadius: 4 },
+    option: { paddingHorizontal: 16, paddingVertical: 12, borderTopRightRadius: 4 },
     idle: { borderColor: withAlpha(colors.cyan, 0.4), backgroundColor: withAlpha(colors.cyan, 0.1) },
     label: {},
     text: { variant: "body", weight: "500" },
@@ -168,9 +222,6 @@ const LAYOUTS: Record<ChoiceLayout, LayoutLook> = {
 const styles = StyleSheet.create({
   wrap: {
     gap: 24,
-  },
-  center: {
-    textAlign: "center",
   },
   option: {
     justifyContent: "center",
@@ -188,7 +239,22 @@ const styles = StyleSheet.create({
   pressed: {
     borderColor: alpha.white40,
   },
-  verdict: {
-    gap: 4,
+  withBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    gap: 14,
+  },
+  badge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: alpha.white20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shrink: {
+    flexShrink: 1,
   },
 });

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 
 import type { SimonSequenceContent } from "@slay/core";
-import { alpha, colors, radii, withAlpha } from "@slay/tokens";
+import { colors, radii, withAlpha } from "@slay/tokens";
 
 import { haptic } from "~/lib/haptics";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
@@ -110,9 +110,19 @@ export function SimonSequenceTask({ content, onComplete, actionLabel }: TaskProp
         <SlayText variant="h3" weight="600" style={styles.center}>
           {prompt}
         </SlayText>
-        <SlayText variant="small" color={alpha.white50} style={styles.center} accessibilityLiveRegion="polite">
-          {status}
-        </SlayText>
+        <View style={styles.status}>
+          <SlayText variant="bodyStrong" accessible={false}>
+            {{ watching: "👀", input: "👉", wrong: "✗", done: "✓" }[phase]}
+          </SlayText>
+          <SlayText
+            variant="bodyStrong"
+            weight="700"
+            color={{ watching: colors.cyan, input: colors.white, wrong: colors.neonPink, done: colors.limeGreen }[phase]}
+            accessibilityLiveRegion="polite"
+          >
+            {status}
+          </SlayText>
+        </View>
       </View>
 
       <View style={styles.grid}>
@@ -154,7 +164,8 @@ export function SimonSequenceTask({ content, onComplete, actionLabel }: TaskProp
 
 const styles = StyleSheet.create({
   wrap: { gap: 24 },
-  header: { gap: 4 },
+  header: { gap: 8 },
+  status: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 8 },
   center: { textAlign: "center" },
   // Two tiles a row, as upstream's `grid-cols-2`.
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 12 },

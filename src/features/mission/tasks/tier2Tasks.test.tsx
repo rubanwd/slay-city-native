@@ -44,7 +44,7 @@ function run(taskType: Parameters<typeof TaskRunner>[0]["taskType"], content: Pa
 describe("hangman", () => {
   it("saves the word letter by letter, then shows the translation and Next", () => {
     const onComplete = run("hangman", { word: "cat", hint: "It says meow", translation: "кіт" });
-    expect(screen.getByText("Guess the word")).toBeTruthy();
+    expect(screen.getByText("Clue")).toBeTruthy();
     expect(screen.getByText("💡 It says meow")).toBeTruthy();
     expect(screen.getByText("3 letters · tap the letters below")).toBeTruthy();
     expect(screen.getByText("Found 0 of 3")).toBeTruthy();
@@ -101,9 +101,11 @@ describe("memory_cards", () => {
   it("keeps a found pair face-up and flips a mismatch back after a beat", () => {
     vi.useFakeTimers();
     run("memory_cards", content);
+    expect(screen.getByText("Pairs found: 0 of 2")).toBeTruthy();
 
     press("Card 1, face down");
     press("Card 3, face down");
+    expect(haptic).toHaveBeenLastCalledWith("wrong");
     expect(screen.getByRole("button", { name: "Пес" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Кіт" })).toBeTruthy();
     // Busy: a third card can't be turned while the mismatch shows.
@@ -115,6 +117,8 @@ describe("memory_cards", () => {
 
     press("Card 1, face down");
     press("Card 2, face down");
+    expect(haptic).toHaveBeenLastCalledWith("correct");
+    expect(screen.getByText("Pairs found: 1 of 2")).toBeTruthy();
     press("Card 3, face down");
     press("Card 4, face down");
     expect(screen.getByText("Every pair found! 🎉")).toBeTruthy();

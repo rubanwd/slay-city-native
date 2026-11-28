@@ -18,6 +18,7 @@ import { useReducedMotion } from "~/hooks/useReducedMotion";
 import { haptic } from "~/lib/haptics";
 
 import type { TaskProps } from "../taskContract";
+import { useShake } from "./Feedback";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const MAX_WRONG = 6;
@@ -87,7 +88,7 @@ export function HangmanTask({ content, onComplete, actionLabel }: TaskProps<Hang
     <View style={styles.wrap}>
       <View style={styles.clueCard}>
         <SlayText variant="label" color={colors.cyan} style={styles.center} accessibilityRole="header">
-          Guess the word
+          Clue
         </SlayText>
         {hint ? (
           <SlayText variant="h3" weight="700" style={styles.center}>
@@ -297,25 +298,6 @@ function Heart({ alive }: { alive: boolean }) {
       </Svg>
     </Animated.View>
   );
-}
-
-/** A quick left-right shake for the word, played each time the miss count goes up. */
-function useShake(misses: number) {
-  const reduced = useReducedMotion();
-  const x = useSharedValue(0);
-
-  useEffect(() => {
-    if (reduced || misses === 0) return;
-    x.value = withSequence(
-      withTiming(-10, { duration: 50 }),
-      withTiming(10, { duration: 50 }),
-      withTiming(-6, { duration: 50 }),
-      withTiming(6, { duration: 50 }),
-      withTiming(0, { duration: 50 }),
-    );
-  }, [misses, reduced, x]);
-
-  return useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 }
 
 const styles = StyleSheet.create({

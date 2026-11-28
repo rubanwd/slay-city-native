@@ -8,6 +8,7 @@ import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
 import type { TaskProps } from "../taskContract";
+import { ResultBanner } from "./Feedback";
 import { Chip, Tray } from "./ArrangeParts";
 
 /** How long a wrong bucket stays pink — upstream's 450ms. */
@@ -60,9 +61,9 @@ export function CategorySortTask({ content, onComplete, actionLabel }: TaskProps
 
       <Tray>
         {won ? (
-          <SlayText variant="bodyStrong" weight="700" color={colors.limeGreen}>
-            All sorted! 🎉
-          </SlayText>
+          <View style={styles.wonBanner}>
+            <ResultBanner ok>All sorted! 🎉</ResultBanner>
+          </View>
         ) : (
           pool.map((item) => (
             <Chip
@@ -123,6 +124,7 @@ export function CategorySortTask({ content, onComplete, actionLabel }: TaskProps
 }
 
 const styles = StyleSheet.create({
+  wonBanner: { width: "100%" },
   wrap: { gap: 20 },
   center: { textAlign: "center" },
   buckets: { gap: 12 },

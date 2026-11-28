@@ -5,8 +5,10 @@ import type { SpotTheDifferenceContent } from "@slay/core";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
+import { haptic } from "~/lib/haptics";
 
 import type { TaskProps } from "../taskContract";
+import { ResultBanner } from "./Feedback";
 import { TaskPrompt } from "./TaskText";
 
 /** How long a wrong tap stays pink — upstream's 350ms. */
@@ -34,10 +36,12 @@ export function SpotTheDifferenceTask({ content, onComplete, actionLabel }: Task
   const tap = (index: number) => {
     if (found) return;
     if (index === oddIndex) {
+      haptic("correct");
       setFound(true);
       setWrongIndex(null);
       return;
     }
+    haptic("wrong");
     setWrongIndex(index);
     if (flash.current) clearTimeout(flash.current);
     flash.current = setTimeout(() => setWrongIndex((prev) => (prev === index ? null : prev)), WRONG_FLASH_MS);
@@ -70,11 +74,7 @@ export function SpotTheDifferenceTask({ content, onComplete, actionLabel }: Task
         })}
       </View>
 
-      {found ? (
-        <SlayText variant="bodyStrong" weight="700" color={colors.limeGreen} accessibilityLiveRegion="polite" style={styles.center}>
-          Found it! 🎉
-        </SlayText>
-      ) : null}
+      {found ? <ResultBanner ok>Found it! 🎉</ResultBanner> : null}
 
       <SlayButton variant="green" size="lg" disabled={!found} onPress={() => onComplete()}>
         {actionLabel}
