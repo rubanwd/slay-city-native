@@ -96,6 +96,15 @@ testers get the new build from Play's closed testing track (allow ~30 min
 for the build and the submission, plus Google's review of the release, which
 can take from a few hours to a few days). iOS is not automated yet.
 
+A build on EAS is not a build on phones. An update reaches only builds that
+Play actually delivered, so the workflow checks each build's **submissions**,
+not just that the build exists: a build whose Play submission failed is
+submitted again — to closed testing, and if Play refuses (as it does while
+the app is still a draft in Play Console), to internal testing, with a
+warning on the run. On 2026-11-28 build 8's closed-testing submission failed
+that way, the old check saw the build and stopped, and two updates went to a
+runtime no tester had until build 8 was submitted to internal testing by hand.
+
 ## Environment
 
 Builds read `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` and
