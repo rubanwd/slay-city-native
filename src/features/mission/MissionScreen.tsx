@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image } from "expo-image";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -19,6 +19,7 @@ import { alpha, colors, withAlpha } from "@slay/tokens";
 import { AppContainer, Section } from "~/components/layout";
 import { ProgressBar, SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { imageSource } from "~/lib/imageSource";
+import { collectImageUris } from "~/lib/imageUrls";
 import { haptic } from "~/lib/haptics";
 import { supabase } from "~/lib/supabase";
 
@@ -81,6 +82,14 @@ export function MissionScreen({
   const rewardFractionRef = useRef(1);
   // Tasks skipped outright — `missionRewardFraction` owns the arithmetic.
   const skippedCountRef = useRef(0);
+
+  // Warm the image cache with every task's artwork up front, so the next card
+  // or question shows its picture with the rest of its content instead of a
+  // beat later. Best effort: a failed prefetch just loads on demand.
+  useEffect(() => {
+    const uris = collectImageUris(tasks.map((task) => task.content));
+    if (uris.length > 0) Image.prefetch(uris, "memory-disk").catch(() => {});
+  }, [tasks]);
 
   const total = tasks.length;
   const currentTask = tasks[currentIndex];
