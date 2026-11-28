@@ -8,9 +8,10 @@ name: OTA update
 # an update is only offered to builds whose native code matches the commit it
 # was made from. A merge that changes native code (a new Expo module, a config
 # plugin, app.json native fields, the app icons) publishes an update no
-# installed build will take — so when no Android production build exists for
-# the new fingerprint, this workflow also starts one and auto-submits it to
-# Play's closed testing track. See docs/RELEASES.md.
+# installed build will take — so when no Android production build for the new
+# fingerprint has reached Play, this workflow also submits the one EAS has, or
+# builds one and auto-submits it to Play's closed testing track. See
+# docs/RELEASES.md.
 
 on:
   push:
@@ -39,6 +40,13 @@ jobs:
       - run: npm run type-check
       - run: npm test
 
+      # Mask the token before anything can print it: the expo action exports
+      # it into every later step's environment, and a run log once showed it
+      # in clear text.
+      - env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: echo "::add-mask::$EXPO_TOKEN"
+
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
@@ -56,22 +64,67 @@ jobs:
             --message "$MESSAGE" \
             --non-interactive
 
-      # Native code changed (new fingerprint, no build for it yet): build the
-      # Android AAB and auto-submit it to Play's closed testing track, so testers get
-      # it from Play with no manual step. Errored or canceled builds don't
-      # count, so a failed build is retried by the next merge. `--no-wait`
-      # leaves the runner once the build is queued; EAS builds and submits.
-      - name: Android build when native code changed
+      # The OTA update above only reaches phones whose build has this
+      # fingerprint AND came from Play — a build that exists on EAS but whose
+      # Play submission failed reaches no one (build 8, 2026-11-28: its alpha
+      # submission errored, this step saw the build and stopped, and every
+      # update after it went to a runtime no tester had).
+      #
+      # So, for this fingerprint:
+      # 1. a build delivered to Play (a FINISHED submission), or still on its
+      #    way (build or submission queued / running) → nothing to do;
+      # 2. a finished build that never reached Play → submit it again, to
+      #    closed testing, falling back to internal testing if Play refuses
+      #    (e.g. while the app is still a draft in Play Console) — and leave a
+      #    warning on the run so the fallback is seen;
+      # 3. no usable build at all (native code changed) → build and
+      #    auto-submit, as before. Errored or canceled builds don't count, so a
+      #    failed build is retried by the next merge.
+      - name: Make sure an Android build with this fingerprint is on Play
         run: |
           set -euo pipefail
           HASH="$(eas fingerprint:generate --platform android --build-profile production --json --non-interactive | jq -r '.hash')"
           echo "Android fingerprint: $HASH"
-          EXISTING="$(eas build:list --platform android --build-profile production \
+
+          BUILDS="$(eas build:list --platform android --build-profile production \
             --fingerprint-hash "$HASH" --limit 50 --json --non-interactive \
-            | jq '[.[] | select(.status != "ERRORED" and .status != "CANCELED")] | length')"
-          if [ "$EXISTING" -gt 0 ]; then
-            echo "A production build already has this fingerprint — the OTA update above reaches it."
+            | jq -c '[.[] | select(.status != "ERRORED" and .status != "CANCELED") | {id, status}]')"
+
+          if [ "$(jq 'length' <<<"$BUILDS")" -eq 0 ]; then
+            echo "No production build has this fingerprint — building and submitting to Play closed testing."
+            eas build --profile production --platform android --auto-submit --non-interactive --no-wait
             exit 0
           fi
-          echo "No production build has this fingerprint — building and submitting to Play closed testing."
-          eas build --profile production --platform android --auto-submit --non-interactive --no-wait
+
+          # A build still building will auto-submit when it finishes.
+          if jq -e 'any(.[]; .status != "FINISHED")' <<<"$BUILDS" >/dev/null; then
+            echo "A production build with this fingerprint is still in progress — it auto-submits when done."
+            exit 0
+          fi
+
+          # Submissions per finished build, from the EAS GraphQL API (the CLI
+          # has no command for them). The token goes in a header, never a URL.
+          submissions() {
+            jq -n --arg id "$1" '{query: "query($id: ID!) { builds { byId(buildId: $id) { submissions { status } } } }", variables: {id: $id}}' \
+              | curl -sSf https://api.expo.dev/graphql \
+                  -H "Authorization: Bearer $EXPO_TOKEN" -H 'Content-Type: application/json' --data @- \
+              | jq -c '[.data.builds.byId.submissions[].status]'
+          }
+
+          UNDELIVERED=""
+          for ID in $(jq -r '.[].id' <<<"$BUILDS"); do
+            STATUSES="$(submissions "$ID")"
+            echo "Build $ID submissions: $STATUSES"
+            if jq -e 'any(.[]; . == "FINISHED" or . == "AWAITING_BUILD" or . == "IN_QUEUE" or . == "IN_PROGRESS")' <<<"$STATUSES" >/dev/null; then
+              echo "Build $ID is on Play (or on its way) — the OTA update above reaches it."
+              exit 0
+            fi
+            UNDELIVERED="${UNDELIVERED:-$ID}"
+          done
+
+          echo "Build $UNDELIVERED has this fingerprint but never reached Play — submitting it."
+          if eas submit --platform android --profile production --id "$UNDELIVERED" --non-interactive; then
+            exit 0
+          fi
+          echo "::warning title=Play closed testing refused build $UNDELIVERED::Submitted to internal testing instead. Closed testing needs the app set up in Play Console (docs/RELEASES.md)."
+          eas submit --platform android --profile internal --id "$UNDELIVERED" --non-interactive
