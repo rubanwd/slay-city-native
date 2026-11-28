@@ -23,6 +23,7 @@ import { haptic } from "~/lib/haptics";
 import { supabase } from "~/lib/supabase";
 
 import { HowToPlayButton } from "./HowToPlayButton";
+import { TaskGoal } from "./TaskGoal";
 import { TaskRunner } from "./TaskRunner";
 
 /** Task types that take over the whole panel and manage their own progress. */
@@ -247,14 +248,19 @@ export function MissionScreen({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
         >
-          <TaskRunner
-            key={currentTask.id}
-            taskType={currentTask.taskType}
-            content={currentTask.content}
-            actionLabel={actionLabel}
-            onComplete={handleTaskComplete}
-            onSkip={handleSkip}
-          />
+          <View key={currentTask.id} style={styles.task}>
+            <TaskGoal
+              taskType={currentTask.taskType}
+              compact={IMMERSIVE_TASK_TYPES.includes(currentTask.taskType)}
+            />
+            <TaskRunner
+              taskType={currentTask.taskType}
+              content={currentTask.content}
+              actionLabel={actionLabel}
+              onComplete={handleTaskComplete}
+              onSkip={handleSkip}
+            />
+          </View>
         </ScrollView>
 
         {submit.isPending || error ? (
@@ -301,6 +307,9 @@ const styles = StyleSheet.create({
   },
   centered: {
     justifyContent: "center",
+  },
+  task: {
+    gap: 20,
   },
   endCard: {
     gap: 16,

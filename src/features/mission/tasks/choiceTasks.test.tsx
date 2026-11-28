@@ -201,6 +201,7 @@ describe("spot_the_difference", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "🐱" })[0]);
     expect(screen.queryByText("Found it! 🎉")).toBeNull();
+    expect(haptic).toHaveBeenLastCalledWith("wrong");
     expect(screen.getByRole("button", { name: "Next" }).getAttribute("aria-disabled")).toBe("true");
 
     fireEvent.click(screen.getByRole("button", { name: "🐶" }));

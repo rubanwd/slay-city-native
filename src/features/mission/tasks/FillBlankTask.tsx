@@ -8,6 +8,7 @@ import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
 import type { TaskProps } from "../taskContract";
+import { ResultBanner } from "./Feedback";
 import { AnswerInput } from "./AnswerInput";
 
 const BLANK_PATTERN = /_{2,}/;
@@ -127,15 +128,7 @@ export function FillBlankTask({ content, onComplete, actionLabel }: TaskProps<Fi
       )}
 
       {checked ? (
-        <SlayText
-          variant="bodyStrong"
-          weight="700"
-          color={isCorrect ? colors.limeGreen : colors.neonPink}
-          style={styles.center}
-          accessibilityLiveRegion="polite"
-        >
-          {isCorrect ? "Correct! 🎉" : `The answer is "${answer}".`}
-        </SlayText>
+        <ResultBanner ok={isCorrect}>{isCorrect ? "Correct! 🎉" : `The answer is "${answer}".`}</ResultBanner>
       ) : null}
 
       {!checked ? (
