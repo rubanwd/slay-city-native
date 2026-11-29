@@ -42,4 +42,5 @@ export const TASK_GOALS: Record<MissionTaskType, { icon: string; title: string }
   listen_catch: { icon: "🎧", title: "Listen and build it" },
   error_detective: { icon: "🕵️", title: "Find the mistake" },
   role_play: { icon: "🎭", title: "Have a conversation" },
+  word_match: { icon: "🧩", title: "Match three and collect the words" },
 };

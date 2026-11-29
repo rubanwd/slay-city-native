@@ -59,6 +59,7 @@ const TASK_TYPE_LABELS: Record<MissionTaskType, string> = {
   listen_catch: "Listen & Catch",
   error_detective: "Error Detective",
   role_play: "Role Play",
+  word_match: "Word Match",
 };
 
 export function taskTypeLabel(taskType: MissionTaskType): string {
@@ -113,6 +114,8 @@ const TASK_INSTRUCTIONS: Record<MissionTaskType, string> = {
     "One word in the sentence is wrong. Tap it, then pick or type the right word.",
   role_play:
     "Read what the character says — tap their bubble to hear it — then tap your reply. Keep the conversation going to the end.",
+  word_match:
+    "Swap two neighbouring tiles to line up three or more of the same word. Collect the words in your goals before the moves run out. Line up four or five for a power tile!",
 };
 
 export function taskTypeInstructions(taskType: MissionTaskType): string {
@@ -1161,4 +1164,109 @@ function hasRolePlayCycle(nodes: Record<string, RolePlayNode>, startId: string):
     return false;
   };
   return visit(startId);
+}
+
+/* ── Word Match: a match-three board built from a mission's words ───────── */
+
+/**
+ * What the goal panel shows, and with it what the tiles show:
+ *   - `word`        goals in English, tiles are pictures;
+ *   - `translation` goals in the student's language, tiles are English words;
+ *   - `listen`      goals are only a speaker button, tiles are pictures.
+ * Either way the student has to connect a word to its meaning to know which
+ * tiles to go after.
+ */
+export type WordMatchGoalMode = "word" | "translation" | "listen";
+
+export interface WordMatchWord {
+  word: string;
+  translation: string | null;
+  emoji: string | null;
+  imageUrl: string | null;
+}
+
+export interface WordMatchContent {
+  prompt: string;
+  /** The words in play, one tile kind each — at least 4, at most 6. */
+  words: WordMatchWord[];
+  goalMode: WordMatchGoalMode;
+  /** How many of the words are goals this round (the rest are just in the way). */
+  targetCount: number;
+  /** How many tiles of each goal word to collect. */
+  perTarget: number;
+  /** Swaps the student gets. */
+  moves: number;
+}
+
+export const WORD_MATCH_MIN_WORDS = 4;
+export const WORD_MATCH_MAX_WORDS = 6;
+
+const clampInt = (value: number | null, min: number, max: number, fallback: number) =>
+  value === null ? fallback : Math.min(max, Math.max(min, Math.round(value)));
+
+export function parseWordMatchContent(content: Json): WordMatchContent | null {
+  if (!isRecord(content) || !Array.isArray(content.words)) return null;
+
+  const all: WordMatchWord[] = [];
+  const seen = new Set<string>();
+  for (const raw of content.words) {
+    if (!isRecord(raw)) continue;
+    const word = asString(raw.word)?.trim();
+    const key = normalizeWord(word ?? "");
+    if (!word || !key || seen.has(key)) continue;
+    seen.add(key);
+    all.push({
+      word,
+      translation: asString(raw.translation)?.trim() || null,
+      emoji: asString(raw.emoji)?.trim() || null,
+      imageUrl: asString(raw.imageUrl ?? raw.image_url)?.trim() || null,
+    });
+  }
+
+  // Picture modes need a picture per word, and no two words may share one
+  // (two tiles that look the same but don't match would be unplayable). The
+  // translation mode needs a translation per word. Words that can't be shown
+  // are dropped; if too few are left, fall back to the other kind of board.
+  const pictureOf = (w: WordMatchWord) => w.imageUrl ?? w.emoji;
+  const usable = (mode: WordMatchGoalMode) => {
+    const pictures = new Set<string>();
+    return all.filter((w) => {
+      if (mode === "translation") return w.translation !== null;
+      const picture = pictureOf(w);
+      if (!picture || pictures.has(picture)) return false;
+      pictures.add(picture);
+      return true;
+    });
+  };
+
+  const requested: WordMatchGoalMode =
+    content.goalMode === "translation" || content.goalMode === "listen" ? content.goalMode : "word";
+  const fallback: WordMatchGoalMode = requested === "translation" ? "word" : "translation";
+
+  let goalMode = requested;
+  let words = usable(requested);
+  if (words.length < WORD_MATCH_MIN_WORDS) {
+    goalMode = fallback;
+    words = usable(fallback);
+  }
+  if (words.length < WORD_MATCH_MIN_WORDS) return null;
+  words = words.slice(0, WORD_MATCH_MAX_WORDS);
+
+  return {
+    prompt: asString(content.prompt) ?? "Match the tiles and collect the words!",
+    words,
+    goalMode,
+    targetCount: clampInt(
+      asNumber(content.targetCount ?? content.target_count),
+      1,
+      Math.min(3, words.length - 1),
+      // At least two words stay out of the goals by default, so there is always
+      // something on the board that is *not* what the student is looking for.
+      Math.min(3, words.length - 2)
+    ),
+    // Tuned by simulation: five words, three goals of ten and 20 moves is won
+    // ~98% of the time by random legal moves, in about twelve of them.
+    perTarget: clampInt(asNumber(content.perTarget ?? content.per_target), 3, 20, 10),
+    moves: clampInt(asNumber(content.moves), 5, 60, 20),
+  };
 }
