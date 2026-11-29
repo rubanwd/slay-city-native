@@ -54,6 +54,13 @@ describe("listen_catch", () => {
     expect(slow[1]?.rate).toBeLessThan(normal[1]?.rate ?? 0);
   });
 
+  it("tells the student to turn the sound up once they have tapped a speaker", async () => {
+    run("listen_catch", content);
+    expect(screen.queryByText(/Can't hear it/)).toBeNull();
+    await act(async () => press("Play the sentence slowly"));
+    expect(screen.getByText("🔈 Can't hear it? Turn up your phone's sound.")).toBeTruthy();
+  });
+
   it("asks Android for a valid language code, not the BCP 47 tag it can't read", () => {
     expect(speechLanguage("android")).toBe("en");
     expect(speechLanguage("ios")).toBe("en-US");

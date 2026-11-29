@@ -38,6 +38,13 @@ describe("spelling_bee", () => {
     expect(Speech.speak).toHaveBeenCalledWith("bread", expect.objectContaining({ language: "en-US" }));
   });
 
+  it("tells the student to turn the sound up once they have tapped the speaker", async () => {
+    run("spelling_bee", { word: "bread" });
+    expect(screen.queryByText(/Can't hear it/)).toBeNull();
+    await act(async () => press("Play the word"));
+    expect(screen.getByText("🔈 Can't hear it? Turn up your phone's sound.")).toBeTruthy();
+  });
+
   it("plays the authored clip when there is one", async () => {
     const player = { seekTo: vi.fn(() => Promise.resolve()), play: vi.fn(), pause: vi.fn(), remove: vi.fn() };
     vi.mocked(audioAdapter.createSoundPlayer).mockResolvedValue(player as never);
