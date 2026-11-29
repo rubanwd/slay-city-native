@@ -7,6 +7,54 @@ import type { Json } from "@slay/core/types";
  * Add a row when a task type is ported.
  */
 const CONTENT: [MissionTaskType, Json][] = [
+  [
+    "listen_catch",
+    { sentence: "Can I have a glass of water, please?", distractors: ["cup", "milk"], translation: "Можна мені склянку води, будь ласка?" },
+  ],
+  [
+    "error_detective",
+    {
+      sentence: "She don't like apples.",
+      errorIndex: 1,
+      correction: "doesn't",
+      options: ["doesn't", "isn't", "not"],
+      explanation: "With he, she or it we say doesn't, not don't.",
+      translation: "Вона не любить яблука.",
+    },
+  ],
+  ["error_detective", { sentence: "Yesterday I goed to the park.", errorWord: "goed", correction: "went" }],
+  [
+    "role_play",
+    {
+      prompt: "Order a drink at the café",
+      scene: "At the café",
+      character: "Barista",
+      characterEmoji: "🧑‍🍳",
+      nodes: [
+        {
+          id: "hello",
+          line: "Hi there! What can I get you?",
+          translation: "Привіт! Що вам подати?",
+          replies: [
+            { text: "Can I have a hot chocolate, please?", next: "size" },
+            { text: "Give me chocolate.", ok: false, feedback: "Hmm, that sounds a bit rude. Try asking politely!" },
+            { text: "I am fine, thank you.", ok: false, feedback: "I'm glad! But what would you like to drink?" },
+          ],
+        },
+        {
+          id: "size",
+          line: "Sure! Small or large?",
+          translation: "Звісно! Маленький чи великий?",
+          replies: [
+            { text: "Large, please.", next: "bye" },
+            { text: "Small, please.", next: "bye" },
+            { text: "Yes, please.", ok: false, feedback: "Sorry — small or large?" },
+          ],
+        },
+        { id: "bye", line: "Here you are. Have a nice day!", translation: "Тримайте. Гарного дня!" },
+      ],
+    },
+  ],
   ["vocabulary", { word: "Apple", translation: "Яблуко", exampleSentence: "I eat an apple every day." }],
   ["quiz", { question: "Which one is a fruit?", options: ["Apple", "Chair", "Shoe"], correctIndex: 0 }],
   ["true_false", { statement: "Fish can swim.", isTrue: true }],

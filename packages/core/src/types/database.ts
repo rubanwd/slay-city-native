@@ -1607,6 +1607,9 @@ export type Database = {
         | "size_order"
         | "spot_the_difference"
         | "clock_reading"
+        | "listen_catch"
+        | "error_detective"
+        | "role_play"
       user_role: "student" | "parent" | "admin" | "teacher"
     }
     CompositeTypes: {
@@ -1776,6 +1779,9 @@ export const Constants = {
         "size_order",
         "spot_the_difference",
         "clock_reading",
+        "listen_catch",
+        "error_detective",
+        "role_play",
       ],
       user_role: ["student", "parent", "admin", "teacher"],
     },

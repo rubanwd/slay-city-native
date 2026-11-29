@@ -37,4 +37,7 @@ export const TASK_TYPES: MissionTaskType[] = [
   "size_order",
   "spot_the_difference",
   "clock_reading",
+  "listen_catch",
+  "error_detective",
+  "role_play",
 ];

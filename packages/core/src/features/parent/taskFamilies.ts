@@ -40,6 +40,9 @@ const FAMILY_BY_TASK_TYPE: Record<MissionTaskType, TaskFamily> = {
   dialogue_choice: "sentences",
   cause_effect: "sentences",
   analogy: "sentences",
+  listen_catch: "sentences",
+  error_detective: "sentences",
+  role_play: "sentences",
 
   snake_game: "thinking",
   bubble_pop: "thinking",

@@ -1,5 +1,7 @@
 import type { Database, Json } from "@/types/database";
 
+import { normalizeWord } from "./taskUtils";
+
 /* ── Row & enum aliases ───────────────────────────────────────────────────── */
 export type MissionTaskType = Database["public"]["Enums"]["mission_task_type"];
 
@@ -55,6 +57,9 @@ const TASK_TYPE_LABELS: Record<MissionTaskType, string> = {
   size_order: "Size Order",
   spot_the_difference: "Spot the Difference",
   clock_reading: "Clock Reading",
+  listen_catch: "Listen & Catch",
+  error_detective: "Error Detective",
+  role_play: "Role Play",
 };
 
 export function taskTypeLabel(taskType: MissionTaskType): string {
@@ -104,6 +109,12 @@ const TASK_INSTRUCTIONS: Record<MissionTaskType, string> = {
   size_order: "Tap the items in order, from smallest to largest.",
   spot_the_difference: "Tap the one item in the grid that's different from the rest.",
   clock_reading: "Read the clock, then tap the matching time.",
+  listen_catch:
+    "Tap the speaker to hear the sentence, then tap the words in the order you heard them. The turtle plays it slowly.",
+  error_detective:
+    "One word in the sentence is wrong. Tap it, then pick or type the right word.",
+  role_play:
+    "Read what the character says — tap their bubble to hear it — then tap your reply. Keep the conversation going to the end.",
 };
 
 export function taskTypeInstructions(taskType: MissionTaskType): string {
@@ -965,4 +976,215 @@ export function parseClockReadingContent(content: Json): ClockReadingContent | n
     options,
     correctIndex,
   };
+}
+
+/* ── Language-practice task types: listening, error correction, role play ─── */
+
+/** Longest sentence `listen_catch` and `error_detective` accept, in words. */
+export const MAX_SENTENCE_WORDS = 14;
+
+/** Splits authored sentence text into the words the tasks lay out as tiles. */
+function sentenceWords(value: string | null | undefined): string[] {
+  return (value ?? "").trim().split(/\s+/).filter(Boolean);
+}
+
+export interface ListenCatchContent {
+  prompt: string;
+  /** The sentence the student hears, single-spaced. */
+  sentence: string;
+  /** `sentence` split on whitespace — the tiles that make up the answer, in order. */
+  words: string[];
+  /** Extra tiles that are not in the sentence. Never equal to one of `words`. */
+  distractors: string[];
+  audioUrl: string | null;
+  translation: string | null;
+}
+
+export function parseListenCatchContent(content: Json): ListenCatchContent | null {
+  if (!isRecord(content)) return null;
+  const words = sentenceWords(asString(content.sentence));
+  if (words.length < 2 || words.length > MAX_SENTENCE_WORDS) return null;
+
+  // A distractor that is also an answer word would make two tiles look the
+  // same while only one of them counts — drop it, along with repeats.
+  const taken = new Set(words.map(normalizeWord));
+  const distractors: string[] = [];
+  for (const raw of asStringArray(content.distractors)) {
+    const text = raw.trim();
+    const key = normalizeWord(text);
+    if (!key || taken.has(key)) continue;
+    taken.add(key);
+    distractors.push(text);
+    if (distractors.length === 4) break;
+  }
+
+  return {
+    prompt: asString(content.prompt) ?? "Listen and build what you hear",
+    sentence: words.join(" "),
+    words,
+    distractors,
+    audioUrl: asString(content.audioUrl ?? content.audio_url),
+    translation: asString(content.translation),
+  };
+}
+
+export interface ErrorDetectiveContent {
+  prompt: string;
+  /** The sentence as authored — with its mistake — split into words. */
+  words: string[];
+  /** Index into `words` of the one wrong word. */
+  errorIndex: number;
+  /** The word that replaces `words[errorIndex]`. */
+  correction: string;
+  /** Fixes to pick from, always including `correction`; empty means type it. */
+  options: string[];
+  /** Why the word was wrong — shown once the sentence is fixed. */
+  explanation: string | null;
+  translation: string | null;
+}
+
+export function parseErrorDetectiveContent(content: Json): ErrorDetectiveContent | null {
+  if (!isRecord(content)) return null;
+  const words = sentenceWords(asString(content.sentence));
+  if (words.length < 2 || words.length > MAX_SENTENCE_WORDS) return null;
+
+  // The wrong word is given by position, or — easier to author by hand — by
+  // the word itself, in which case its first occurrence is the one.
+  let errorIndex = asNumber(content.errorIndex ?? content.error_index);
+  if (errorIndex === null) {
+    const errorWord = normalizeWord(asString(content.errorWord ?? content.error_word) ?? "");
+    const found = errorWord ? words.findIndex((w) => normalizeWord(w) === errorWord) : -1;
+    errorIndex = found >= 0 ? found : null;
+  }
+  if (errorIndex === null || !Number.isInteger(errorIndex)) return null;
+  if (errorIndex < 0 || errorIndex >= words.length) return null;
+
+  const correction = asString(content.correction)?.trim();
+  // A "fix" that is the same word as the mistake leaves nothing to find.
+  if (!correction || normalizeWord(correction) === normalizeWord(words[errorIndex])) return null;
+
+  const options = asStringArray(content.options).map((o) => o.trim()).filter(Boolean);
+  return {
+    prompt: asString(content.prompt) ?? "Find the mistake and fix it",
+    words,
+    errorIndex,
+    correction,
+    options: withAnswer(options, correction),
+    explanation: asString(content.explanation),
+    translation: asString(content.translation),
+  };
+}
+
+/** What the character says when the student picks a reply that doesn't fit. */
+export const ROLE_PLAY_RETRY_LINE = "Sorry? Could you say that another way?";
+
+/** Most nodes a `role_play` conversation may have. */
+export const MAX_ROLE_PLAY_NODES = 20;
+
+export interface RolePlayReply {
+  text: string;
+  /** False for a reply that doesn't fit — the character reacts, and the student tries again. */
+  ok: boolean;
+  /** The node an `ok` reply leads to; `null` ends the conversation. Always `null` when not `ok`. */
+  next: string | null;
+  /** The character's reaction to a reply that isn't `ok`. */
+  feedback: string;
+}
+
+export interface RolePlayNode {
+  id: string;
+  /** What the character says at this point of the conversation. */
+  line: string;
+  translation: string | null;
+  /** The student's choices. Empty on a node that ends the conversation. */
+  replies: RolePlayReply[];
+}
+
+export interface RolePlayContent {
+  prompt: string;
+  /** Where the conversation happens, e.g. "At the café". */
+  scene: string | null;
+  character: string;
+  characterEmoji: string;
+  startId: string;
+  /** Every node, keyed by id. Guaranteed acyclic along `ok` replies, so every path ends. */
+  nodes: Record<string, RolePlayNode>;
+}
+
+export function parseRolePlayContent(content: Json): RolePlayContent | null {
+  if (!isRecord(content)) return null;
+  const rawNodes = content.nodes;
+  if (!Array.isArray(rawNodes) || rawNodes.length === 0 || rawNodes.length > MAX_ROLE_PLAY_NODES) {
+    return null;
+  }
+
+  // Ids first, so a reply may point at a node that is listed after it.
+  const nodes: Record<string, RolePlayNode> = {};
+  const order: string[] = [];
+  for (const raw of rawNodes) {
+    if (!isRecord(raw)) return null;
+    const id = asString(raw.id)?.trim();
+    const line = asString(raw.line)?.trim();
+    if (!id || !line || id in nodes) return null;
+    nodes[id] = { id, line, translation: asString(raw.translation), replies: [] };
+    order.push(id);
+  }
+
+  for (const [index, raw] of rawNodes.entries()) {
+    const node = nodes[order[index]];
+    const rawReplies = isRecord(raw) && Array.isArray(raw.replies) ? raw.replies : [];
+    if (rawReplies.length > 4) return null;
+    for (const rawReply of rawReplies) {
+      if (!isRecord(rawReply)) return null;
+      const text = asString(rawReply.text)?.trim();
+      if (!text) return null;
+      const ok = (rawReply.ok ?? rawReply.correct) !== false;
+      const next = ok ? (asString(rawReply.next)?.trim() || null) : null;
+      // A reply leading nowhere that exists would strand the student mid-chat.
+      if (next !== null && !(next in nodes)) return null;
+      node.replies.push({
+        text,
+        ok,
+        next,
+        feedback: asString(rawReply.feedback)?.trim() || ROLE_PLAY_RETRY_LINE,
+      });
+    }
+    // Every choice being wrong is a dead end the student cannot leave.
+    if (node.replies.length > 0 && !node.replies.some((r) => r.ok)) return null;
+  }
+
+  const startId = asString(content.start ?? content.startId ?? content.start_id)?.trim() || order[0];
+  if (!(startId in nodes)) return null;
+  if (hasRolePlayCycle(nodes, startId)) return null;
+
+  return {
+    prompt: asString(content.prompt) ?? "Keep the conversation going",
+    scene: asString(content.scene),
+    character: asString(content.character)?.trim() || "Friend",
+    characterEmoji: asString(content.characterEmoji ?? content.character_emoji)?.trim() || "🙂",
+    startId,
+    nodes,
+  };
+}
+
+/**
+ * True when some `ok` reply reachable from `startId` leads back to a node
+ * already on the path. A loop would let a conversation run forever, so the
+ * parser treats it as unplayable content.
+ */
+function hasRolePlayCycle(nodes: Record<string, RolePlayNode>, startId: string): boolean {
+  const done = new Set<string>();
+  const onPath = new Set<string>();
+  const visit = (id: string): boolean => {
+    if (onPath.has(id)) return true;
+    if (done.has(id)) return false;
+    onPath.add(id);
+    for (const reply of nodes[id].replies) {
+      if (reply.next !== null && visit(reply.next)) return true;
+    }
+    onPath.delete(id);
+    done.add(id);
+    return false;
+  };
+  return visit(startId);
 }

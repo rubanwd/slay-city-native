@@ -32,6 +32,7 @@
 // Both resolve to packages/core/src/types.
 
 // ── Missions: rewards, task shapes, puzzle generation ─────────────────────────
+export * from "./features/mission/languageTasks";
 export * from "./features/mission/missionReward";
 export * from "./features/mission/snakeGrid";
 export * from "./features/mission/wordPuzzle";

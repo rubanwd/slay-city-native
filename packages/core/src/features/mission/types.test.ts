@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  MAX_ROLE_PLAY_NODES,
   parseCrosswordContent,
+  parseErrorDetectiveContent,
   parseFillBlankContent,
   parseFlashcardsContent,
+  parseListenCatchContent,
   parseMatchingContent,
   parseMemoryCardsContent,
+  parseRolePlayContent,
   parseStorySequencingContent,
   parseWordSearchContent,
+  ROLE_PLAY_RETRY_LINE,
 } from "./types";
 
 /**
@@ -128,5 +133,128 @@ describe("parseCrosswordContent", () => {
 
   it("returns null when nothing survives", () => {
     expect(parseCrosswordContent({ entries: [{ answer: "A", clue: "letter", row: 0, col: 0 }] })).toBeNull();
+  });
+});
+
+describe("parseListenCatchContent", () => {
+  it("splits the sentence into answer words, single-spaced", () => {
+    const parsed = parseListenCatchContent({ sentence: "  Where   is the cat? " });
+    expect(parsed?.words).toEqual(["Where", "is", "the", "cat?"]);
+    expect(parsed?.sentence).toBe("Where is the cat?");
+    expect(parsed?.prompt).toBe("Listen and build what you hear");
+  });
+
+  it("drops distractors that are answer words or repeats, and keeps four at most", () => {
+    const parsed = parseListenCatchContent({
+      sentence: "I like the dog.",
+      distractors: ["dog", "Like", "cat", "cat", "a", "an", "his", "her"],
+    });
+    expect(parsed?.distractors).toEqual(["cat", "a", "an", "his"]);
+  });
+
+  it("rejects a sentence too short or too long to build", () => {
+    expect(parseListenCatchContent({ sentence: "Hello" })).toBeNull();
+    expect(parseListenCatchContent({ sentence: Array(15).fill("word").join(" ") })).toBeNull();
+    expect(parseListenCatchContent({})).toBeNull();
+  });
+
+  it("accepts the snake_case audio key", () => {
+    expect(parseListenCatchContent({ sentence: "Good morning", audio_url: "a.mp3" })?.audioUrl).toBe("a.mp3");
+  });
+});
+
+describe("parseErrorDetectiveContent", () => {
+  const base = { sentence: "She don't like apples.", errorIndex: 1, correction: "doesn't" };
+
+  it("keeps the authored sentence and slots the fix into the options", () => {
+    const parsed = parseErrorDetectiveContent({ ...base, options: ["isn't", "not"] });
+    expect(parsed?.words).toEqual(["She", "don't", "like", "apples."]);
+    expect(parsed?.options).toContain("doesn't");
+    expect(parsed?.options).toHaveLength(3);
+  });
+
+  it("finds the wrong word by text when no index is given", () => {
+    const parsed = parseErrorDetectiveContent({
+      sentence: "Yesterday I goed home.",
+      errorWord: "goed",
+      correction: "went",
+    });
+    expect(parsed?.errorIndex).toBe(2);
+    expect(parsed?.options).toEqual([]);
+  });
+
+  it("rejects a fix that is the same word as the mistake", () => {
+    expect(parseErrorDetectiveContent({ ...base, correction: "Don't" })).toBeNull();
+  });
+
+  it("rejects an index outside the sentence and a missing fix", () => {
+    expect(parseErrorDetectiveContent({ ...base, errorIndex: 4 })).toBeNull();
+    expect(parseErrorDetectiveContent({ ...base, errorIndex: 1.5 })).toBeNull();
+    expect(parseErrorDetectiveContent({ ...base, correction: " " })).toBeNull();
+    expect(parseErrorDetectiveContent({ sentence: base.sentence, errorWord: "pears", correction: "x" })).toBeNull();
+  });
+});
+
+describe("parseRolePlayContent", () => {
+  const nodes = [
+    {
+      id: "hi",
+      line: "Hi! What would you like?",
+      replies: [
+        { text: "A tea, please.", next: "bye" },
+        { text: "Tea.", ok: false, feedback: "Say please!" },
+        { text: "Whatever.", correct: false },
+      ],
+    },
+    { id: "bye", line: "Here you go!" },
+  ];
+
+  it("keys nodes by id and fills in the defaults", () => {
+    const parsed = parseRolePlayContent({ nodes });
+    expect(parsed?.startId).toBe("hi");
+    expect(parsed?.character).toBe("Friend");
+    expect(parsed?.nodes.bye.replies).toEqual([]);
+    expect(parsed?.nodes.hi.replies[1]).toEqual({ text: "Tea.", ok: false, next: null, feedback: "Say please!" });
+    expect(parsed?.nodes.hi.replies[2].feedback).toBe(ROLE_PLAY_RETRY_LINE);
+  });
+
+  it("treats a reply as fitting unless it says otherwise", () => {
+    expect(parseRolePlayContent({ nodes })?.nodes.hi.replies[0].ok).toBe(true);
+  });
+
+  it("rejects a reply that points at a node that doesn't exist", () => {
+    const broken = [{ ...nodes[0], replies: [{ text: "A tea", next: "nowhere" }] }, nodes[1]];
+    expect(parseRolePlayContent({ nodes: broken })).toBeNull();
+  });
+
+  it("rejects a node where every reply is wrong", () => {
+    const stuck = [{ id: "hi", line: "Hi!", replies: [{ text: "No", ok: false }] }];
+    expect(parseRolePlayContent({ nodes: stuck })).toBeNull();
+  });
+
+  it("rejects a conversation that can loop forever", () => {
+    const loop = [
+      { id: "a", line: "A", replies: [{ text: "go", next: "b" }] },
+      { id: "b", line: "B", replies: [{ text: "back", next: "a" }] },
+    ];
+    expect(parseRolePlayContent({ nodes: loop })).toBeNull();
+  });
+
+  it("allows two paths that meet again", () => {
+    const diamond = [
+      { id: "a", line: "A", replies: [{ text: "left", next: "b" }, { text: "right", next: "c" }] },
+      { id: "b", line: "B", replies: [{ text: "on", next: "d" }] },
+      { id: "c", line: "C", replies: [{ text: "on", next: "d" }] },
+      { id: "d", line: "D" },
+    ];
+    expect(parseRolePlayContent({ nodes: diamond })).not.toBeNull();
+  });
+
+  it("rejects duplicate ids, an unknown start and oversized content", () => {
+    expect(parseRolePlayContent({ nodes: [nodes[1], nodes[1]] })).toBeNull();
+    expect(parseRolePlayContent({ nodes, start: "missing" })).toBeNull();
+    const many = Array.from({ length: MAX_ROLE_PLAY_NODES + 1 }, (_, i) => ({ id: `n${i}`, line: "Hi" }));
+    expect(parseRolePlayContent({ nodes: many })).toBeNull();
+    expect(parseRolePlayContent({ nodes: [] })).toBeNull();
   });
 });
