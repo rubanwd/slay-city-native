@@ -1,32 +1,14 @@
-# Language-practice task types: the upstream half, staged for `rubanwd/slay-city`
+# Language-practice task types: the upstream half (merged into `rubanwd/slay-city`)
 
-> **This patch does not apply to this repository.** It is the web-repository half
-> of the three new mission task types: `listen_catch`, `error_detective` and
-> `role_play`. The enum, the content parsers and the shared play rules have to
-> land upstream first ([SYNC.md](../../SYNC.md) §2, [CONCEPT.md](../../CONCEPT.md) §4).
-> The native half is already in this repository. It is unusable until upstream
-> merges, because the database won't accept tasks of these types before then.
+> **Merged upstream as [rubanwd/slay-city#132](https://github.com/rubanwd/slay-city/pull/132)
+> (`3e6973a`, 2026-11-29).** `packages/core/.upstream.json` is stamped from that
+> commit. The patch is kept as a record of what the upstream half contained; it
+> does not need applying again.
 >
-> Base: upstream `c88ee45` ("Auth emails: Slay City branding (#128)").
-> Commit in the patch: `afea318`. This is also the `syncedFrom` recorded in
-> `packages/core/.upstream.json`.
-
-## Apply
-
-```bash
-cd slay-city                        # the web repository, on a fresh main
-git switch -c feat/language-games
-git am path/to/0001-language-task-types.patch
-npm run type-check && npm run lint && npm test
-```
-
-Once it merges, the squash commit gets a new SHA. Restamp the manifest here with
-`node scripts/generate-upstream-manifest.mjs --upstream ./upstream`. Until then,
-**`npm run drift:check` against upstream `main` fails** for the 6 files this
-work changed (`types/database.ts`, `mission/types.ts`, `mission/types.test.ts`,
-`mission/taskUtils.ts`, `parent/taskFamilies.ts`, `admin/taskTypes.ts`). It
-also fails for the 2 new ones (`mission/languageTasks.ts` and its test). That
-is the expected state between the two merges, and it is the check working.
+> It was the web-repository half of the three new mission task types
+> (`listen_catch`, `error_detective`, `role_play`). The enum, the content parsers
+> and the shared play rules had to land upstream first
+> ([SYNC.md](../../SYNC.md) §2, [CONCEPT.md](../../CONCEPT.md) §4).
 
 ## What the patch contains
 

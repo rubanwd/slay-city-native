@@ -29,9 +29,10 @@ All three report plain completion, so rewards stay entirely server-side
 The enum, parsers and **shared play rules** (`languageTasks.ts`: what counts as
 solved, the role-play state machine) were written **upstream first** and synced
 here as tracked copies with restamped hashes. They are not local edits. The
-upstream half is staged in
-[`docs/migrations/language-games/`](../migrations/language-games/README.md) as a
-`git am`-ready patch, because the web repository owns the enum.
+upstream half merged as
+[rubanwd/slay-city#132](https://github.com/rubanwd/slay-city/pull/132) (`3e6973a`);
+a record of it is in
+[`docs/migrations/language-games/`](../migrations/language-games/README.md).
 
 Native only:
 
@@ -46,7 +47,6 @@ Native only:
 
 ## Merge order
 
-1. Upstream patch merged → restamp `packages/core/.upstream.json`. Until then
-   `drift:check` against upstream `main` is red on purpose.
-2. This branch merged and released.
+1. ✅ Upstream merged (#132), `packages/core/.upstream.json` restamped to `3e6973a`.
+2. This branch merged and released (OTA: JavaScript only, no native-code change).
 3. Admin publishes the three templates (seeded unpublished).
