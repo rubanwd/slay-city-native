@@ -7,6 +7,7 @@ import { alpha, colors, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { ResultBanner } from "./Feedback";
 import { useSpokenWord } from "../useSpokenWord";
@@ -86,19 +87,21 @@ export function SpellingBeeTask({ content, onComplete, actionLabel }: TaskProps<
         </ResultBanner>
       ) : null}
 
-      {!checked ? (
-        <SlayButton variant="pink" size="lg" disabled={!canCheck} onPress={check}>
-          Check
-        </SlayButton>
-      ) : isCorrect ? (
-        <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
-          {actionLabel}
-        </SlayButton>
-      ) : (
-        <SlayButton variant="pink" size="lg" onPress={retry}>
-          Try Again
-        </SlayButton>
-      )}
+      <TaskActions>
+        {!checked ? (
+          <SlayButton variant="pink" size="lg" disabled={!canCheck} onPress={check}>
+            Check
+          </SlayButton>
+        ) : isCorrect ? (
+          <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
+            {actionLabel}
+          </SlayButton>
+        ) : (
+          <SlayButton variant="pink" size="lg" onPress={retry}>
+            Try Again
+          </SlayButton>
+        )}
+      </TaskActions>
     </View>
   );
 }

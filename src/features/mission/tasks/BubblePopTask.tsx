@@ -10,6 +10,7 @@ import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { ResultBanner } from "./Feedback";
 
@@ -129,9 +130,11 @@ export function BubblePopTask({ content, onComplete, actionLabel }: TaskProps<Bu
 
       {won ? <ResultBanner ok>All popped! 🎉</ResultBanner> : null}
 
-      <SlayButton variant="green" size="lg" disabled={!won} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" disabled={!won} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

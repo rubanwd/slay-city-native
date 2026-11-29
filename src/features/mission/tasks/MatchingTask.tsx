@@ -9,6 +9,7 @@ import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 import { imageSource } from "~/lib/imageSource";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 
 /** How long a wrong match stays pink — upstream's 500ms. */
@@ -112,9 +113,11 @@ export function MatchingTask({ content, onComplete, actionLabel }: TaskProps<Mat
         </View>
       </View>
 
-      <SlayButton variant="green" size="lg" disabled={!allMatched} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" disabled={!allMatched} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

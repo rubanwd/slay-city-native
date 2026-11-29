@@ -8,6 +8,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayText } from "~/components/ui";
 import { imageSource } from "~/lib/imageSource";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { Chip, ChipRow, ClearButton, Tray, Verdict } from "./ArrangeParts";
 
@@ -97,9 +98,11 @@ export function WordScrambleTask({ content, onComplete, actionLabel }: TaskProps
       {placed.length > 0 && !solved ? <ClearButton onPress={() => setPlaced([])} /> : null}
       {solved ? <Verdict ok>Perfect! 🎉</Verdict> : null}
 
-      <SlayButton variant="green" size="lg" disabled={!solved} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" disabled={!solved} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

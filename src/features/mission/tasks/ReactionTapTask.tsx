@@ -9,6 +9,7 @@ import { SlayButton, SlayText } from "~/components/ui";
 import { useAppStateAwareInterval } from "~/hooks/useAppStateAwareInterval";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 
+import { TaskActions } from "../TaskActions";
 import { Chip, Tray, type ChipState } from "./ArrangeParts";
 import type { TaskProps } from "../taskContract";
 
@@ -123,9 +124,11 @@ export function ReactionTapTask({ content, onComplete, actionLabel }: TaskProps<
         ))}
       </Tray>
 
-      <SlayButton variant="green" size="lg" disabled={!roundOver} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" disabled={!roundOver} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }
