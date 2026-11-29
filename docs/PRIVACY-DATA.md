@@ -49,7 +49,10 @@ default, and Play would ask for a foreground-service declaration the app has no
 use for (sound stops when the app is backgrounded). What remains on Android:
 `INTERNET`, `VIBRATE`, `MODIFY_AUDIO_SETTINGS` and the legacy
 `READ`/`WRITE_EXTERNAL_STORAGE` pair. Check with
-`npx expo config --type introspect` after adding any native module. Nothing runs in the background. No push
+`npx expo config --type introspect` after adding any native module. The local
+`DeviceVolume` module (`modules/device-volume`) reads the media volume so a
+listening task can say "your sound is off"; that needs no permission, and the
+value never leaves the screen — it is not stored or sent. Nothing runs in the background. No push
 notifications (`OD-6`).
 
 ## Not in the app

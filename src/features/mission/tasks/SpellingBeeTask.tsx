@@ -25,9 +25,9 @@ import { VolumeHint } from "./SpeakerButtons";
 export function SpellingBeeTask({ content, onComplete, actionLabel }: TaskProps<SpellingBeeContent>) {
   const { word, audioUrl, translation, prompt } = content;
   const speak = useSpokenWord(word, audioUrl);
-  const [played, setPlayed] = useState(false);
+  const [played, setPlayed] = useState(0);
   const play = () => {
-    setPlayed(true);
+    setPlayed((n) => n + 1);
     speak();
   };
   const [typed, setTyped] = useState("");
@@ -68,7 +68,7 @@ export function SpellingBeeTask({ content, onComplete, actionLabel }: TaskProps<
         <SlayText variant="small" color={alpha.white50} style={styles.center}>
           Tap to hear it again
         </SlayText>
-        {played ? <VolumeHint /> : null}
+        <VolumeHint played={played} what="the word" />
       </View>
 
       <AnswerInput
