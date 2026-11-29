@@ -9,10 +9,12 @@ import {
   parseCrosswordContent,
   parseDialogueChoiceContent,
   parseEmojiDecodeContent,
+  parseErrorDetectiveContent,
   parseFillBlankContent,
   parseFlashcardsContent,
   parseHangmanContent,
   parseLetterFillContent,
+  parseListenCatchContent,
   parseMatchingContent,
   parseMemoryCardsContent,
   parseOddOneOutContent,
@@ -20,6 +22,7 @@ import {
   parseQuizContent,
   parseReactionTapContent,
   parseRhymeMatchContent,
+  parseRolePlayContent,
   parseSentenceBuilderContent,
   parseSimonSequenceContent,
   parseSizeOrderContent,
@@ -45,10 +48,12 @@ import { CountingGameTask } from "./tasks/CountingGameTask";
 import { CrosswordTask } from "./tasks/CrosswordTask";
 import { DialogueChoiceTask } from "./tasks/DialogueChoiceTask";
 import { EmojiDecodeTask } from "./tasks/EmojiDecodeTask";
+import { ErrorDetectiveTask } from "./tasks/ErrorDetectiveTask";
 import { FillBlankTask } from "./tasks/FillBlankTask";
 import { FlashcardsTask } from "./tasks/FlashcardsTask";
 import { HangmanTask } from "./tasks/HangmanTask";
 import { LetterFillTask } from "./tasks/LetterFillTask";
+import { ListenCatchTask } from "./tasks/ListenCatchTask";
 import { MatchingTask } from "./tasks/MatchingTask";
 import { MemoryCardsTask } from "./tasks/MemoryCardsTask";
 import { OddOneOutTask } from "./tasks/OddOneOutTask";
@@ -56,6 +61,7 @@ import { PictureRevealTask } from "./tasks/PictureRevealTask";
 import { QuizTask } from "./tasks/QuizTask";
 import { ReactionTapTask } from "./tasks/ReactionTapTask";
 import { RhymeMatchTask } from "./tasks/RhymeMatchTask";
+import { RolePlayTask } from "./tasks/RolePlayTask";
 import { SentenceBuilderTask } from "./tasks/SentenceBuilderTask";
 import { SimonSequenceTask } from "./tasks/SimonSequenceTask";
 import { SizeOrderTask } from "./tasks/SizeOrderTask";
@@ -73,7 +79,8 @@ import { WordSearchTask } from "./tasks/WordSearchTask";
  * is missing here plays as upstream's "not available yet — skip ahead" card,
  * so a mission is never blocked by a task that hasn't been ported.
  *
- * All 32 types are here as of WP-3.6; a type the database gains later adds one
+ * All 32 types are here as of WP-3.6, plus the three language-practice types
+ * (listen_catch, error_detective, role_play); a type the database gains later adds one
  * line: `type: defineTask(parseTypeContent, TypeTask)`.
  */
 export const TASKS: Partial<Record<MissionTaskType, TaskRenderer>> = {
@@ -87,10 +94,12 @@ export const TASKS: Partial<Record<MissionTaskType, TaskRenderer>> = {
   crossword: defineTask(parseCrosswordContent, CrosswordTask),
   dialogue_choice: defineTask(parseDialogueChoiceContent, DialogueChoiceTask),
   emoji_decode: defineTask(parseEmojiDecodeContent, EmojiDecodeTask),
+  error_detective: defineTask(parseErrorDetectiveContent, ErrorDetectiveTask),
   fill_blank: defineTask(parseFillBlankContent, FillBlankTask),
   flashcards: defineTask(parseFlashcardsContent, FlashcardsTask),
   hangman: defineTask(parseHangmanContent, HangmanTask),
   letter_fill: defineTask(parseLetterFillContent, LetterFillTask),
+  listen_catch: defineTask(parseListenCatchContent, ListenCatchTask),
   matching: defineTask(parseMatchingContent, MatchingTask),
   memory_cards: defineTask(parseMemoryCardsContent, MemoryCardsTask),
   odd_one_out: defineTask(parseOddOneOutContent, OddOneOutTask),
@@ -98,6 +107,7 @@ export const TASKS: Partial<Record<MissionTaskType, TaskRenderer>> = {
   quiz: defineTask(parseQuizContent, QuizTask),
   reaction_tap: defineTask(parseReactionTapContent, ReactionTapTask),
   rhyme_match: defineTask(parseRhymeMatchContent, RhymeMatchTask),
+  role_play: defineTask(parseRolePlayContent, RolePlayTask),
   sentence_builder: defineTask(parseSentenceBuilderContent, SentenceBuilderTask),
   simon_sequence: defineTask(parseSimonSequenceContent, SimonSequenceTask),
   size_order: defineTask(parseSizeOrderContent, SizeOrderTask),

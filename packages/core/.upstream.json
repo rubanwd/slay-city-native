@@ -1,12 +1,12 @@
 {
   "upstream": "https://github.com/rubanwd/slay-city",
-  "syncedAt": "2026-11-24T14:35:51.887Z",
-  "syncedFrom": "c88ee456fff632a4b081da7f1d10718b5f7d729a",
+  "syncedAt": "2026-11-29T08:33:01.785Z",
+  "syncedFrom": "3e6973ad470134411c752c4d45633a085be4b02c",
   "files": [
     {
       "local": "packages/core/src/types/database.ts",
       "upstream": "src/types/database.ts",
-      "sha256": "366d685397cb80c318ea8b66d43007fb23114af90563fbad630262702abb2adf",
+      "sha256": "07ae15a4d95983f63c80a0cc2646a74208e8a8988f0d47704717723331f0f6f0",
       "adapted": false
     },
     {
@@ -30,7 +30,7 @@
     {
       "local": "packages/core/src/features/parent/taskFamilies.ts",
       "upstream": "src/features/parent/taskFamilies.ts",
-      "sha256": "e29d67fedf1a37cd6bcf2647533921941b4b8e85431ea454faa46efd24870a28",
+      "sha256": "427d9b98efdd72a6dfaf1d6dd6b23f99f44bf7e87dcd5ce7398d1504e0421a73",
       "adapted": false
     },
     {
@@ -60,7 +60,7 @@
     {
       "local": "packages/core/src/features/admin/taskTypes.ts",
       "upstream": "src/features/admin/taskTypes.ts",
-      "sha256": "f65fe5abda016dab7ab4f0249cca8fdee9873adac4282944b6452db7ff0ad4e4",
+      "sha256": "b22003baead4a418079200638460e33c5530ae5a9c06f96f328c620b638a1226",
       "adapted": false
     },
     {
@@ -107,6 +107,18 @@
       "adapted": false
     },
     {
+      "local": "packages/core/src/features/mission/languageTasks.test.ts",
+      "upstream": "src/features/mission/languageTasks.test.ts",
+      "sha256": "fc1763df4b96e6eebfcc5aaedb5c301d83759341c8a1d2ecf50f742e73e43ea8",
+      "adapted": false
+    },
+    {
+      "local": "packages/core/src/features/mission/languageTasks.ts",
+      "upstream": "src/features/mission/languageTasks.ts",
+      "sha256": "96b9f4aa6dddc70d48325e7c95d1b88f2454699f1bf039a0924de8c87d744f2f",
+      "adapted": false
+    },
+    {
       "local": "packages/core/src/features/mission/missionReward.test.ts",
       "upstream": "src/features/mission/missionReward.test.ts",
       "sha256": "4497a2d7bebb089ae2a790b9e694bdfb9aa290b5b66646bef71b893984247431",
@@ -133,19 +145,19 @@
     {
       "local": "packages/core/src/features/mission/taskUtils.ts",
       "upstream": "src/features/mission/taskUtils.ts",
-      "sha256": "ef6022e4d2b8ae541f9b3ec46a1689e56c65bcc45ef719a4caa7c594f645adf7",
+      "sha256": "c5c37b43523d4a257b5527cfbbccd2c3837b26b7cf297dae057b10d6ca52270b",
       "adapted": false
     },
     {
       "local": "packages/core/src/features/mission/types.test.ts",
       "upstream": "src/features/mission/types.test.ts",
-      "sha256": "df1e3333d40fef8723247d2cc07a1c2532578f6e856d9ae8205fd612b7fa46d7",
+      "sha256": "2555c20885700d0ad5ae96b846d0b9b63c1ee81ee76046920da3e6cd8ec73937",
       "adapted": false
     },
     {
       "local": "packages/core/src/features/mission/types.ts",
       "upstream": "src/features/mission/types.ts",
-      "sha256": "c725a533858ed367be8c96d384975e09db009ed14f74f5cb5c0030cdc73cc272",
+      "sha256": "38b9707f0b83f510d89be43e0bbe8d5d59c44f1286261289d12e03ae39d88d98",
       "adapted": false
     },
     {

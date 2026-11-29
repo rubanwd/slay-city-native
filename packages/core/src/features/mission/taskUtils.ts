@@ -12,3 +12,15 @@ export function shuffle<T>(input: readonly T[]): T[] {
 export function normalizeAnswer(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
+
+/**
+ * Normalizes a single word for comparison: case-insensitive, and ignoring the
+ * punctuation stuck to its edges — so "went", "Went" and "went." are the same
+ * word, but "won't" keeps its apostrophe.
+ */
+export function normalizeWord(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+}

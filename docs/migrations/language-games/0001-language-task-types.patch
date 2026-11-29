@@ -1,0 +1,1992 @@
+From afea318df49111a630d640ea47ed4cb2fa1b0061 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 07:54:14 +0000
+Subject: [PATCH] feat(mission): add Listen & Catch, Error Detective and Role
+ Play task types
+
+Three task types aimed at the skills the existing 32 barely touch:
+listening (rebuild a sentence you only hear), error correction (find and
+fix the one wrong word) and conversation (an authored, branching chat
+with a character). Content shapes and parsers in types.ts; the play rules
+both platforms share in languageTasks.ts; guided admin editors; web
+renderers. Rewards are untouched: every task only reports completion.
+
+The template seed is unpublished so the types stay out of the mission
+dropdown until a native build that plays them is in the stores.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_019w5RWaHGChSrd8V6BzsFwN
+---
+ src/features/admin/taskEditors/index.ts       |   7 +
+ .../admin/taskEditors/languageEditors.tsx     | 388 ++++++++++++++++++
+ src/features/admin/taskTypes.ts               |   3 +
+ src/features/mission/ErrorDetectiveTask.tsx   | 195 +++++++++
+ src/features/mission/ListenCatchTask.tsx      | 158 +++++++
+ src/features/mission/RolePlayTask.tsx         | 129 ++++++
+ src/features/mission/TaskRunner.tsx           |  18 +
+ src/features/mission/languageTasks.test.ts    | 154 +++++++
+ src/features/mission/languageTasks.ts         | 150 +++++++
+ src/features/mission/speech.test.ts           |  50 +++
+ src/features/mission/speech.ts                |  39 ++
+ src/features/mission/taskUtils.ts             |  12 +
+ src/features/mission/types.test.ts            | 128 ++++++
+ src/features/mission/types.ts                 | 222 ++++++++++
+ src/features/parent/taskFamilies.ts           |   3 +
+ src/types/database.ts                         |   6 +
+ .../20261129000001_language_task_types.sql    |  17 +
+ ...0002_seed_language_task_type_templates.sql |  22 +
+ 18 files changed, 1701 insertions(+)
+ create mode 100644 src/features/admin/taskEditors/languageEditors.tsx
+ create mode 100644 src/features/mission/ErrorDetectiveTask.tsx
+ create mode 100644 src/features/mission/ListenCatchTask.tsx
+ create mode 100644 src/features/mission/RolePlayTask.tsx
+ create mode 100644 src/features/mission/languageTasks.test.ts
+ create mode 100644 src/features/mission/languageTasks.ts
+ create mode 100644 src/features/mission/speech.test.ts
+ create mode 100644 src/features/mission/speech.ts
+ create mode 100644 supabase/migrations/20261129000001_language_task_types.sql
+ create mode 100644 supabase/migrations/20261129000002_seed_language_task_type_templates.sql
+
+diff --git a/src/features/admin/taskEditors/index.ts b/src/features/admin/taskEditors/index.ts
+index efad56b..eb169e4 100644
+--- a/src/features/admin/taskEditors/index.ts
++++ b/src/features/admin/taskEditors/index.ts
+@@ -9,10 +9,12 @@ import {
+   parseCrosswordContent,
+   parseDialogueChoiceContent,
+   parseEmojiDecodeContent,
++  parseErrorDetectiveContent,
+   parseFillBlankContent,
+   parseFlashcardsContent,
+   parseHangmanContent,
+   parseLetterFillContent,
++  parseListenCatchContent,
+   parseMatchingContent,
+   parseMemoryCardsContent,
+   parseOddOneOutContent,
+@@ -20,6 +22,7 @@ import {
+   parseQuizContent,
+   parseReactionTapContent,
+   parseRhymeMatchContent,
++  parseRolePlayContent,
+   parseSentenceBuilderContent,
+   parseSimonSequenceContent,
+   parseSizeOrderContent,
+@@ -56,6 +59,7 @@ import {
+   SpotTheDifferenceEditor,
+ } from "./cognitiveEditors";
+ import type { TaskEditorProps } from "./fields";
++import { ErrorDetectiveEditor, ListenCatchEditor, RolePlayEditor } from "./languageEditors";
+ import {
+   CountingGameEditor,
+   DialogueChoiceEditor,
+@@ -124,6 +128,9 @@ export const TASK_EDITORS: Partial<Record<MissionTaskType, TaskEditorEntry>> = {
+   size_order: { Editor: SizeOrderEditor, parse: parseSizeOrderContent },
+   spot_the_difference: { Editor: SpotTheDifferenceEditor, parse: parseSpotTheDifferenceContent },
+   clock_reading: { Editor: ClockReadingEditor, parse: parseClockReadingContent },
++  listen_catch: { Editor: ListenCatchEditor, parse: parseListenCatchContent },
++  error_detective: { Editor: ErrorDetectiveEditor, parse: parseErrorDetectiveContent },
++  role_play: { Editor: RolePlayEditor, parse: parseRolePlayContent },
+ };
+ 
+ export type { TaskEditorProps };
+diff --git a/src/features/admin/taskEditors/languageEditors.tsx b/src/features/admin/taskEditors/languageEditors.tsx
+new file mode 100644
+index 0000000..c566643
+--- /dev/null
++++ b/src/features/admin/taskEditors/languageEditors.tsx
+@@ -0,0 +1,388 @@
++"use client";
++
++import { useState } from "react";
++
++import {
++  parseErrorDetectiveContent,
++  parseListenCatchContent,
++  parseRolePlayContent,
++  type RolePlayContent,
++} from "@/features/mission/types";
++
++import { INPUT_CLASS } from "../formStyles";
++import {
++  Field,
++  StringListField,
++  TextAreaField,
++  TextField,
++  useEmitContent,
++  type TaskEditorProps,
++} from "./fields";
++
++export function ListenCatchEditor({ initialContent, onChange }: TaskEditorProps) {
++  const initial = parseListenCatchContent(initialContent ?? null);
++  const [prompt, setPrompt] = useState(initial?.prompt ?? "Listen and build what you hear");
++  const [sentence, setSentence] = useState(initial?.sentence ?? "");
++  const [distractors, setDistractors] = useState<string[]>(initial?.distractors ?? ["", ""]);
++  const [audioUrl, setAudioUrl] = useState(initial?.audioUrl ?? "");
++  const [translation, setTranslation] = useState(initial?.translation ?? "");
++
++  useEmitContent(onChange, {
++    prompt,
++    sentence,
++    distractors: distractors.map((d) => d.trim()).filter(Boolean),
++    audioUrl: audioUrl || null,
++    translation: translation || null,
++  });
++
++  return (
++    <div className="flex flex-col gap-3">
++      <TextField label="Prompt" value={prompt} onChange={setPrompt} />
++      <TextAreaField
++        label="Sentence the student hears"
++        value={sentence}
++        onChange={setSentence}
++        placeholder="Can I have a glass of water, please?"
++        hint="2–14 words. Each word becomes a tile; punctuation stays on its word."
++      />
++      <StringListField
++        label="Extra tiles (optional)"
++        values={distractors}
++        onChange={setDistractors}
++        placeholder="cup"
++        addLabel="+ Add tile"
++        min={0}
++        hint="Words that sound close or fit the topic. Up to 4; words already in the sentence are ignored."
++      />
++      <TextField
++        label="Audio URL (optional)"
++        value={audioUrl}
++        onChange={setAudioUrl}
++        hint="Leave empty to use the device's voice."
++      />
++      <TextField label="Translation (optional)" value={translation} onChange={setTranslation} />
++    </div>
++  );
++}
++
++export function ErrorDetectiveEditor({ initialContent, onChange }: TaskEditorProps) {
++  const initial = parseErrorDetectiveContent(initialContent ?? null);
++  const [prompt, setPrompt] = useState(initial?.prompt ?? "Find the mistake and fix it");
++  const [sentence, setSentence] = useState(initial?.words.join(" ") ?? "");
++  const [errorIndex, setErrorIndex] = useState(initial?.errorIndex ?? -1);
++  const [correction, setCorrection] = useState(initial?.correction ?? "");
++  const [options, setOptions] = useState<string[]>(initial?.options ?? ["", ""]);
++  const [explanation, setExplanation] = useState(initial?.explanation ?? "");
++  const [translation, setTranslation] = useState(initial?.translation ?? "");
++
++  const words = sentence.trim().split(/\s+/).filter(Boolean);
++
++  useEmitContent(onChange, {
++    prompt,
++    sentence,
++    errorIndex,
++    correction,
++    options: options.map((o) => o.trim()).filter(Boolean),
++    explanation: explanation || null,
++    translation: translation || null,
++  });
++
++  return (
++    <div className="flex flex-col gap-3">
++      <TextField label="Prompt" value={prompt} onChange={setPrompt} />
++      <TextAreaField
++        label="Sentence with one mistake"
++        value={sentence}
++        onChange={(value) => {
++          setSentence(value);
++          setErrorIndex(-1);
++        }}
++        placeholder="She don't like apples."
++      />
++      <Field label="Which word is wrong?" hint="Tap the word the student has to find.">
++        <div className="flex flex-wrap gap-2">
++          {words.length === 0 && (
++            <span className="text-sm text-white/40">Type the sentence first.</span>
++          )}
++          {words.map((word, index) => (
++            <button
++              key={index}
++              type="button"
++              onClick={() => setErrorIndex(index)}
++              className={[
++                "rounded-lg border px-3 py-1.5 text-sm font-bold",
++                index === errorIndex
++                  ? "border-neon-pink bg-neon-pink/15 text-neon-pink"
++                  : "border-white/20 bg-white/5 text-white hover:border-white/40",
++              ].join(" ")}
++            >
++              {word}
++            </button>
++          ))}
++        </div>
++      </Field>
++      <TextField
++        label="Correct word"
++        value={correction}
++        onChange={setCorrection}
++        placeholder="doesn't"
++      />
++      <StringListField
++        label="Fixes to choose from (optional — leave empty for typed answer)"
++        values={options}
++        onChange={setOptions}
++        placeholder="isn't"
++        addLabel="+ Add option"
++        min={0}
++        hint="The correct word is added automatically if you leave it out."
++      />
++      <TextAreaField
++        label="Why it's wrong (optional)"
++        value={explanation}
++        onChange={setExplanation}
++        placeholder="With he, she or it we say doesn't, not don't."
++        rows={2}
++      />
++      <TextField label="Translation (optional)" value={translation} onChange={setTranslation} />
++    </div>
++  );
++}
++
++interface EditableReply {
++  text: string;
++  ok: boolean;
++  next: string;
++  feedback: string;
++}
++
++interface EditableNode {
++  id: string;
++  line: string;
++  translation: string;
++  replies: EditableReply[];
++}
++
++const END = "";
++
++function toEditableNodes(content: RolePlayContent | null): EditableNode[] {
++  if (!content) {
++    return [
++      {
++        id: "start",
++        line: "",
++        translation: "",
++        replies: [{ text: "", ok: true, next: END, feedback: "" }],
++      },
++    ];
++  }
++  // Start node first, so it stays the conversation's opening when re-saved.
++  const ids = [
++    content.startId,
++    ...Object.keys(content.nodes).filter((id) => id !== content.startId),
++  ];
++  return ids.map((id) => {
++    const node = content.nodes[id];
++    return {
++      id,
++      line: node.line,
++      translation: node.translation ?? "",
++      replies: node.replies.map((r) => ({
++        text: r.text,
++        ok: r.ok,
++        next: r.next ?? END,
++        feedback: r.ok ? "" : r.feedback,
++      })),
++    };
++  });
++}
++
++/**
++ * Builds a branching conversation node by node. The first node opens the
++ * conversation; a node with no replies ends it. The live preview (the tester)
++ * shows a skip card while the graph is invalid — a reply pointing at a missing
++ * node, a node with only wrong replies, or a loop.
++ */
++export function RolePlayEditor({ initialContent, onChange }: TaskEditorProps) {
++  const initial = parseRolePlayContent(initialContent ?? null);
++  const [prompt, setPrompt] = useState(initial?.prompt ?? "Keep the conversation going");
++  const [scene, setScene] = useState(initial?.scene ?? "");
++  const [character, setCharacter] = useState(initial?.character ?? "");
++  const [characterEmoji, setCharacterEmoji] = useState(initial?.characterEmoji ?? "🙂");
++  const [nodes, setNodes] = useState<EditableNode[]>(() => toEditableNodes(initial));
++
++  useEmitContent(onChange, {
++    prompt,
++    scene: scene || null,
++    character,
++    characterEmoji,
++    start: nodes[0]?.id ?? "",
++    nodes: nodes.map((node) => ({
++      id: node.id.trim(),
++      line: node.line,
++      translation: node.translation || null,
++      replies: node.replies
++        .filter((r) => r.text.trim())
++        .map((r) =>
++          r.ok
++            ? { text: r.text, next: r.next || null }
++            : { text: r.text, ok: false, feedback: r.feedback || null }
++        ),
++    })),
++  });
++
++  const updateNode = (index: number, patch: Partial<EditableNode>) =>
++    setNodes((prev) => prev.map((node, i) => (i === index ? { ...node, ...patch } : node)));
++  const updateReply = (nodeIndex: number, replyIndex: number, patch: Partial<EditableReply>) =>
++    updateNode(nodeIndex, {
++      replies: nodes[nodeIndex].replies.map((r, i) => (i === replyIndex ? { ...r, ...patch } : r)),
++    });
++
++  return (
++    <div className="flex flex-col gap-3">
++      <TextField label="Prompt" value={prompt} onChange={setPrompt} />
++      <div className="grid grid-cols-[1fr_1fr_5rem] gap-2">
++        <TextField
++          label="Scene (optional)"
++          value={scene}
++          onChange={setScene}
++          placeholder="At the café"
++        />
++        <TextField
++          label="Character"
++          value={character}
++          onChange={setCharacter}
++          placeholder="Barista"
++        />
++        <TextField label="Emoji" value={characterEmoji} onChange={setCharacterEmoji} />
++      </div>
++
++      {nodes.map((node, nodeIndex) => (
++        <div
++          key={nodeIndex}
++          className="flex flex-col gap-2 rounded-2xl border border-white/15 bg-white/5 p-3"
++        >
++          <div className="flex items-center gap-2">
++            <span className="text-xs font-bold uppercase tracking-wide text-white/40">
++              {nodeIndex === 0 ? "Opening line" : `Step ${nodeIndex + 1}`}
++            </span>
++            <input
++              value={node.id}
++              onChange={(e) => updateNode(nodeIndex, { id: e.target.value })}
++              aria-label="Step id"
++              className={`${INPUT_CLASS} !w-32 !py-1.5 text-sm`}
++            />
++            {nodeIndex > 0 && (
++              <button
++                type="button"
++                onClick={() => setNodes((prev) => prev.filter((_, i) => i !== nodeIndex))}
++                className="ml-auto text-xs font-bold uppercase text-neon-pink"
++              >
++                Remove
++              </button>
++            )}
++          </div>
++          <TextAreaField
++            label="Character says"
++            value={node.line}
++            onChange={(line) => updateNode(nodeIndex, { line })}
++            rows={2}
++          />
++          <TextField
++            label="Translation (optional)"
++            value={node.translation}
++            onChange={(translation) => updateNode(nodeIndex, { translation })}
++          />
++          <span className="text-xs text-white/40">
++            Replies — leave none to end the conversation here.
++          </span>
++          {node.replies.map((reply, replyIndex) => (
++            <div
++              key={replyIndex}
++              className="flex flex-col gap-2 rounded-xl border border-white/10 p-2"
++            >
++              <div className="flex gap-2">
++                <input
++                  value={reply.text}
++                  onChange={(e) => updateReply(nodeIndex, replyIndex, { text: e.target.value })}
++                  placeholder="Student says…"
++                  className={INPUT_CLASS}
++                />
++                <label className="flex shrink-0 items-center gap-1 text-xs text-white/70">
++                  <input
++                    type="checkbox"
++                    checked={reply.ok}
++                    onChange={(e) => updateReply(nodeIndex, replyIndex, { ok: e.target.checked })}
++                  />
++                  fits
++                </label>
++                <button
++                  type="button"
++                  onClick={() =>
++                    updateNode(nodeIndex, {
++                      replies: node.replies.filter((_, i) => i !== replyIndex),
++                    })
++                  }
++                  className="shrink-0 text-xs font-bold text-neon-pink"
++                  aria-label="Remove reply"
++                >
++                  ✕
++                </button>
++              </div>
++              {reply.ok ? (
++                <select
++                  value={reply.next}
++                  onChange={(e) => updateReply(nodeIndex, replyIndex, { next: e.target.value })}
++                  className={`${INPUT_CLASS} [&>option]:bg-[#1a1a1a]`}
++                >
++                  <option value={END}>→ end the conversation</option>
++                  {nodes
++                    .filter((_, i) => i !== nodeIndex)
++                    .map((target) => (
++                      <option key={target.id} value={target.id}>
++                        → {target.id}: {target.line.slice(0, 40)}
++                      </option>
++                    ))}
++                </select>
++              ) : (
++                <input
++                  value={reply.feedback}
++                  onChange={(e) => updateReply(nodeIndex, replyIndex, { feedback: e.target.value })}
++                  placeholder="Character reacts… (optional)"
++                  className={INPUT_CLASS}
++                />
++              )}
++            </div>
++          ))}
++          {node.replies.length < 4 && (
++            <button
++              type="button"
++              onClick={() =>
++                updateNode(nodeIndex, {
++                  replies: [...node.replies, { text: "", ok: true, next: END, feedback: "" }],
++                })
++              }
++              className="self-start text-xs font-bold uppercase tracking-wide text-cyan"
++            >
++              + Add reply
++            </button>
++          )}
++        </div>
++      ))}
++
++      {nodes.length < 20 && (
++        <button
++          type="button"
++          onClick={() =>
++            setNodes((prev) => [
++              ...prev,
++              { id: `step${prev.length + 1}`, line: "", translation: "", replies: [] },
++            ])
++          }
++          className="self-start text-xs font-bold uppercase tracking-wide text-cyan"
++        >
++          + Add step
++        </button>
++      )}
++    </div>
++  );
++}
+diff --git a/src/features/admin/taskTypes.ts b/src/features/admin/taskTypes.ts
+index 069c0d2..f8082e1 100644
+--- a/src/features/admin/taskTypes.ts
++++ b/src/features/admin/taskTypes.ts
+@@ -37,4 +37,7 @@ export const TASK_TYPES: MissionTaskType[] = [
+   "size_order",
+   "spot_the_difference",
+   "clock_reading",
++  "listen_catch",
++  "error_detective",
++  "role_play",
+ ];
+diff --git a/src/features/mission/ErrorDetectiveTask.tsx b/src/features/mission/ErrorDetectiveTask.tsx
+new file mode 100644
+index 0000000..395ef2d
+--- /dev/null
++++ b/src/features/mission/ErrorDetectiveTask.tsx
+@@ -0,0 +1,195 @@
++"use client";
++
++import { useState } from "react";
++
++import { SlayButton } from "@/components/ui";
++
++import { ERROR_DETECTIVE_HINT_AFTER, errorDetectiveFixedWords, isErrorFix } from "./languageTasks";
++import { speakText } from "./speech";
++import type { ErrorDetectiveContent } from "./types";
++
++export interface ErrorDetectiveTaskProps {
++  content: ErrorDetectiveContent;
++  onComplete: () => void;
++  actionLabel?: string;
++}
++
++type Phase = "find" | "fix" | "done";
++
++/**
++ * Two steps on one sentence. First the student taps the word that is wrong —
++ * after two misses it is outlined for them. Then they pick (or type) the word
++ * that fixes it, and the corrected sentence is shown and can be heard, with
++ * the authored explanation of the rule.
++ */
++export default function ErrorDetectiveTask({
++  content,
++  onComplete,
++  actionLabel = "Next",
++}: ErrorDetectiveTaskProps) {
++  const { prompt, words, errorIndex, correction, options, explanation, translation } = content;
++  const hasOptions = options.length >= 2;
++
++  const [phase, setPhase] = useState<Phase>("find");
++  const [missedWords, setMissedWords] = useState<number[]>([]);
++  const [wrongOptions, setWrongOptions] = useState<number[]>([]);
++  const [typed, setTyped] = useState("");
++  const [typedWrong, setTypedWrong] = useState(false);
++  const [fixMisses, setFixMisses] = useState(0);
++
++  const fixed = errorDetectiveFixedWords(content);
++  const shown = phase === "done" ? fixed : words;
++  const hint = phase === "find" && missedWords.length >= ERROR_DETECTIVE_HINT_AFTER;
++
++  const tapWord = (index: number) => {
++    if (phase !== "find") return;
++    if (index === errorIndex) setPhase("fix");
++    else if (!missedWords.includes(index)) setMissedWords((m) => [...m, index]);
++  };
++
++  const tryFix = (candidate: string, optionIndex?: number) => {
++    if (isErrorFix(content, candidate)) {
++      setPhase("done");
++      return;
++    }
++    setFixMisses((n) => n + 1);
++    if (optionIndex !== undefined) setWrongOptions((w) => [...w, optionIndex]);
++    else setTypedWrong(true);
++  };
++
++  return (
++    <div className="flex flex-col gap-6">
++      <div className="flex flex-col items-center gap-1 text-center">
++        <p className="text-h3 font-semibold text-white">{prompt}</p>
++        <p className="text-small text-white/50">
++          {phase === "find"
++            ? "🔍 Tap the wrong word"
++            : phase === "fix"
++              ? "✏️ Now fix it"
++              : "✅ Fixed!"}
++        </p>
++      </div>
++
++      <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/5 p-4">
++        {shown.map((word, index) => {
++          const isError = index === errorIndex;
++          const missed = missedWords.includes(index);
++          return (
++            <button
++              key={index}
++              type="button"
++              onClick={() => tapWord(index)}
++              disabled={phase !== "find" || missed}
++              className={[
++                "rounded-xl border px-3 py-2 text-body-strong font-bold transition-colors disabled:cursor-default",
++                phase === "done" && isError
++                  ? "border-lime-green bg-lime-green/15 text-lime-green"
++                  : phase === "fix" && isError
++                    ? "border-neon-pink bg-neon-pink/15 text-neon-pink line-through"
++                    : missed
++                      ? "border-white/10 bg-white/[0.03] text-white/30"
++                      : hint && isError
++                        ? "border-dashed border-cyan bg-cyan/10 text-white"
++                        : "border-white/20 bg-white/10 text-white hover:border-white/40",
++              ].join(" ")}
++            >
++              {word}
++            </button>
++          );
++        })}
++      </div>
++
++      {phase === "find" && missedWords.length > 0 && (
++        <p className="text-center text-small text-neon-pink">
++          {hint ? "Look closely at the outlined word." : "That word is fine — keep looking!"}
++        </p>
++      )}
++
++      {phase === "fix" &&
++        (hasOptions ? (
++          <div className="grid grid-cols-2 gap-3">
++            {options.map((option, index) => {
++              const wrong = wrongOptions.includes(index);
++              return (
++                <button
++                  key={index}
++                  type="button"
++                  onClick={() => tryFix(option, index)}
++                  disabled={wrong}
++                  className={[
++                    "rounded-2xl border px-4 py-4 text-center font-bold transition-all disabled:cursor-default",
++                    wrong
++                      ? "border-neon-pink/40 bg-neon-pink/10 text-neon-pink/60 line-through"
++                      : "border-white/15 bg-white/5 text-white hover:border-white/40",
++                  ].join(" ")}
++                >
++                  {option}
++                </button>
++              );
++            })}
++          </div>
++        ) : (
++          <div className="flex flex-col gap-3">
++            <input
++              value={typed}
++              onChange={(e) => {
++                setTyped(e.target.value);
++                setTypedWrong(false);
++              }}
++              placeholder="Type the right word"
++              autoCapitalize="none"
++              autoCorrect="off"
++              className={[
++                "w-full rounded-xl border bg-white/10 px-4 py-3 text-center text-h3 font-bold text-white placeholder-white/40 caret-neon-pink focus:outline-none focus:ring-2",
++                typedWrong
++                  ? "border-neon-pink ring-neon-pink/40"
++                  : "border-white/20 focus:border-neon-pink focus:ring-neon-pink/60",
++              ].join(" ")}
++            />
++            {typedWrong && (
++              <p className="text-center text-small text-neon-pink">Not quite — try another word.</p>
++            )}
++            <SlayButton
++              variant="pink"
++              size="lg"
++              className="w-full"
++              onClick={() => tryFix(typed)}
++              disabled={typed.trim() === ""}
++            >
++              Check
++            </SlayButton>
++          </div>
++        ))}
++
++      {phase === "done" && (
++        <div className="flex flex-col items-center gap-2 text-center">
++          <p className="font-bold text-lime-green">
++            {missedWords.length === 0 && fixMisses === 0
++              ? "Sharp eyes, detective! 🕵️"
++              : "Case closed! 🎉"}
++          </p>
++          {explanation && <p className="text-small text-white/80">{explanation}</p>}
++          {translation && <p className="text-small text-white/50">{translation}</p>}
++          <button
++            type="button"
++            onClick={() => speakText(fixed.join(" "))}
++            className="mt-1 text-xs font-bold uppercase tracking-wide text-cyan hover:text-white"
++          >
++            🔊 Hear it right
++          </button>
++          <span className="sr-only">The correct word is {correction}.</span>
++        </div>
++      )}
++
++      <SlayButton
++        variant="green"
++        size="lg"
++        className="w-full"
++        onClick={() => onComplete()}
++        disabled={phase !== "done"}
++      >
++        {actionLabel}
++      </SlayButton>
++    </div>
++  );
++}
+diff --git a/src/features/mission/ListenCatchTask.tsx b/src/features/mission/ListenCatchTask.tsx
+new file mode 100644
+index 0000000..323f878
+--- /dev/null
++++ b/src/features/mission/ListenCatchTask.tsx
+@@ -0,0 +1,158 @@
++"use client";
++
++import { useMemo, useRef, useState } from "react";
++
++import { SlayButton } from "@/components/ui";
++
++import { isListenCatchSolved, LISTEN_CATCH_HINT_AFTER, listenCatchTiles } from "./languageTasks";
++import { playOrSpeak, SLOW_SPEECH_RATE } from "./speech";
++import type { ListenCatchContent } from "./types";
++
++export interface ListenCatchTaskProps {
++  content: ListenCatchContent;
++  onComplete: () => void;
++  actionLabel?: string;
++}
++
++/**
++ * The student hears a sentence — never sees it — and taps word tiles into the
++ * order they heard, with a couple of distractor tiles in the pool. A full
++ * wrong answer shakes and is cleared; after two of them the sentence text
++ * appears as a hint, so nobody is left stuck on a word they can't hear.
++ */
++export default function ListenCatchTask({
++  content,
++  onComplete,
++  actionLabel = "Next",
++}: ListenCatchTaskProps) {
++  const { prompt, sentence, words, audioUrl, translation } = content;
++  const tiles = useMemo(() => listenCatchTiles(content), [content]);
++  const audioRef = useRef<HTMLAudioElement | null>(null);
++
++  const [placed, setPlaced] = useState<number[]>([]);
++  const [misses, setMisses] = useState(0);
++  const [wrong, setWrong] = useState(false);
++
++  const solved = isListenCatchSolved(content, tiles, placed);
++  const text = (id: number) => tiles.find((t) => t.id === id)?.text ?? "";
++  const play = (rate?: number) => playOrSpeak(audioUrl ? audioRef.current : null, sentence, rate);
++
++  const place = (id: number) => {
++    const next = [...placed, id];
++    setWrong(false);
++    if (next.length === words.length && !isListenCatchSolved(content, tiles, next)) {
++      setMisses((m) => m + 1);
++      setWrong(true);
++      setPlaced([]);
++      return;
++    }
++    setPlaced(next);
++  };
++
++  return (
++    <div className="flex flex-col gap-6">
++      <p className="text-center text-h3 font-semibold text-white">{prompt}</p>
++      {audioUrl && <audio ref={audioRef} src={audioUrl} preload="auto" />}
++
++      <div className="flex items-center justify-center gap-4">
++        <button
++          type="button"
++          onClick={() => play()}
++          className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-cyan bg-cyan/10 text-4xl text-cyan transition-transform hover:scale-105 active:scale-95"
++          aria-label="Play the sentence"
++        >
++          🔊
++        </button>
++        <button
++          type="button"
++          onClick={() => play(SLOW_SPEECH_RATE)}
++          className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-white/30 bg-white/5 text-2xl transition-transform hover:scale-105 active:scale-95"
++          aria-label="Play the sentence slowly"
++        >
++          🐢
++        </button>
++      </div>
++
++      {(solved || misses >= LISTEN_CATCH_HINT_AFTER) && (
++        <p
++          className={["text-center text-small", solved ? "text-lime-green" : "text-white/60"].join(
++            " "
++          )}
++        >
++          {solved ? sentence : `Hint: “${sentence}”`}
++        </p>
++      )}
++
++      <div
++        className={[
++          "flex min-h-[3.5rem] flex-wrap items-center justify-center gap-2 rounded-2xl border bg-black/30 p-3",
++          wrong ? "border-neon-pink" : solved ? "border-lime-green" : "border-white/15",
++        ].join(" ")}
++      >
++        {placed.length === 0 ? (
++          <span className={wrong ? "text-neon-pink" : "text-white/40"}>
++            {wrong ? "Not quite — listen again!" : "Tap the words you hear…"}
++          </span>
++        ) : (
++          placed.map((id, index) => (
++            <button
++              key={id}
++              type="button"
++              onClick={() => setPlaced((prev) => prev.filter((_, i) => i !== index))}
++              disabled={solved}
++              className={[
++                "rounded-xl border px-3 py-2 text-body-strong font-bold transition-colors",
++                solved
++                  ? "border-lime-green bg-lime-green/15 text-lime-green"
++                  : "border-cyan/60 bg-cyan/10 text-white",
++              ].join(" ")}
++            >
++              {text(id)}
++            </button>
++          ))
++        )}
++      </div>
++
++      <div className="flex flex-wrap items-center justify-center gap-2">
++        {tiles.map((tile) => {
++          const used = placed.includes(tile.id);
++          return (
++            <button
++              key={tile.id}
++              type="button"
++              onClick={() => place(tile.id)}
++              disabled={used || solved}
++              className={[
++                "rounded-xl border px-4 py-2.5 text-body-strong font-bold transition-colors",
++                used
++                  ? "border-white/10 bg-white/[0.03] text-white/20"
++                  : "border-white/20 bg-white/10 text-white hover:border-white/40",
++              ].join(" ")}
++            >
++              {tile.text}
++            </button>
++          );
++        })}
++      </div>
++
++      {solved && (
++        <div className="text-center">
++          <p className="font-bold text-lime-green">
++            {misses === 0 ? "Perfect listening! 🎧" : "You caught it! 🎉"}
++          </p>
++          {translation && <p className="mt-1 text-small text-white/50">{translation}</p>}
++        </div>
++      )}
++
++      <SlayButton
++        variant="green"
++        size="lg"
++        className="w-full"
++        onClick={() => onComplete()}
++        disabled={!solved}
++      >
++        {actionLabel}
++      </SlayButton>
++    </div>
++  );
++}
+diff --git a/src/features/mission/RolePlayTask.tsx b/src/features/mission/RolePlayTask.tsx
+new file mode 100644
+index 0000000..8d67b1a
+--- /dev/null
++++ b/src/features/mission/RolePlayTask.tsx
+@@ -0,0 +1,129 @@
++"use client";
++
++import { useEffect, useRef, useState } from "react";
++
++import { SlayButton } from "@/components/ui";
++
++import { chooseRolePlayReply, isRolePlayOver, startRolePlay } from "./languageTasks";
++import { speakText } from "./speech";
++import type { RolePlayContent } from "./types";
++
++export interface RolePlayTaskProps {
++  content: RolePlayContent;
++  onComplete: () => void;
++  actionLabel?: string;
++}
++
++/**
++ * An authored conversation with a character, shown as a chat. The student
++ * picks each reply; one that doesn't fit gets the character's reaction and
++ * another try, one that does moves the conversation on — possibly down a
++ * different branch. Tapping a character's bubble reads it aloud.
++ */
++export default function RolePlayTask({
++  content,
++  onComplete,
++  actionLabel = "Next",
++}: RolePlayTaskProps) {
++  const { prompt, scene, character, characterEmoji, nodes } = content;
++  const [state, setState] = useState(() => startRolePlay(content));
++  const endRef = useRef<HTMLDivElement | null>(null);
++
++  const over = isRolePlayOver(state);
++  const replies = state.nodeId ? nodes[state.nodeId].replies : [];
++  const lastMissed =
++    state.transcript.at(-2)?.from === "student" && state.transcript.at(-2)?.ok === false;
++
++  useEffect(() => {
++    endRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
++  }, [state.transcript.length]);
++
++  return (
++    <div className="flex flex-col gap-5">
++      <div className="flex flex-col items-center gap-1 text-center">
++        {scene && (
++          <span className="text-xs font-bold uppercase tracking-wide text-white/40">
++            📍 {scene}
++          </span>
++        )}
++        <p className="text-h3 font-semibold text-white">{prompt}</p>
++      </div>
++
++      <div className="flex max-h-[22rem] flex-col gap-3 overflow-y-auto rounded-2xl border border-white/10 bg-black/20 p-3">
++        {state.transcript.map((line, index) =>
++          line.from === "character" ? (
++            <div key={index} className="flex items-start gap-2">
++              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-lg">
++                {characterEmoji}
++              </span>
++              <div className="flex flex-col gap-1">
++                <span className="text-xs font-bold uppercase tracking-wide text-white/40">
++                  {character}
++                </span>
++                <button
++                  type="button"
++                  onClick={() => speakText(line.text)}
++                  aria-label={`Hear: ${line.text}`}
++                  className="rounded-2xl rounded-tl-sm border border-white/15 bg-white/5 px-4 py-3 text-left text-body-strong text-white hover:border-white/30"
++                >
++                  {line.text} <span className="text-white/40">🔊</span>
++                </button>
++                {line.translation && (
++                  <span className="text-small text-white/40">{line.translation}</span>
++                )}
++              </div>
++            </div>
++          ) : (
++            <div key={index} className="flex justify-end">
++              <span
++                className={[
++                  "max-w-[85%] rounded-2xl rounded-tr-sm border px-4 py-3 font-medium",
++                  line.ok
++                    ? "border-cyan/50 bg-cyan/15 text-white"
++                    : "border-neon-pink/50 bg-neon-pink/10 text-neon-pink",
++                ].join(" ")}
++              >
++                {line.text}
++              </span>
++            </div>
++          )
++        )}
++        <div ref={endRef} />
++      </div>
++
++      {!over && (
++        <div className="flex flex-col items-end gap-2">
++          {lastMissed && (
++            <p className="self-center text-small text-neon-pink">Try a different reply.</p>
++          )}
++          {replies.map((reply, index) => (
++            <button
++              key={`${state.nodeId}-${index}`}
++              type="button"
++              onClick={() => setState((s) => chooseRolePlayReply(content, s, index))}
++              className="max-w-[85%] rounded-2xl rounded-tr-sm border border-cyan/40 bg-cyan/10 px-4 py-3 text-left font-medium text-white transition-all hover:border-cyan/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan"
++            >
++              {reply.text}
++            </button>
++          ))}
++        </div>
++      )}
++
++      {over && (
++        <p className="text-center font-bold text-lime-green">
++          {state.misses === 0 ? "Perfect conversation! ⭐" : "Conversation complete! 🎉"}
++        </p>
++      )}
++
++      <SlayButton
++        variant="green"
++        size="lg"
++        className="w-full"
++        onClick={() => onComplete()}
++        disabled={!over}
++      >
++        {actionLabel}
++      </SlayButton>
++    </div>
++  );
++}
+diff --git a/src/features/mission/TaskRunner.tsx b/src/features/mission/TaskRunner.tsx
+index 7dd1733..264534d 100644
+--- a/src/features/mission/TaskRunner.tsx
++++ b/src/features/mission/TaskRunner.tsx
+@@ -13,10 +13,12 @@ import CountingGameTask from "./CountingGameTask";
+ import CrosswordTask from "./CrosswordTask";
+ import DialogueChoiceTask from "./DialogueChoiceTask";
+ import EmojiDecodeTask from "./EmojiDecodeTask";
++import ErrorDetectiveTask from "./ErrorDetectiveTask";
+ import FillBlankTask from "./FillBlankTask";
+ import FlashcardsTask from "./FlashcardsTask";
+ import HangmanTask from "./HangmanTask";
+ import LetterFillTask from "./LetterFillTask";
++import ListenCatchTask from "./ListenCatchTask";
+ import MatchingTask from "./MatchingTask";
+ import MemoryCardsTask from "./MemoryCardsTask";
+ import OddOneOutTask from "./OddOneOutTask";
+@@ -24,6 +26,7 @@ import PictureRevealTask from "./PictureRevealTask";
+ import QuizTask from "./QuizTask";
+ import ReactionTapTask from "./ReactionTapTask";
+ import RhymeMatchTask from "./RhymeMatchTask";
++import RolePlayTask from "./RolePlayTask";
+ import SentenceBuilderTask from "./SentenceBuilderTask";
+ import SimonSequenceTask from "./SimonSequenceTask";
+ import SizeOrderTask from "./SizeOrderTask";
+@@ -46,10 +49,12 @@ import {
+   parseCrosswordContent,
+   parseDialogueChoiceContent,
+   parseEmojiDecodeContent,
++  parseErrorDetectiveContent,
+   parseFillBlankContent,
+   parseFlashcardsContent,
+   parseHangmanContent,
+   parseLetterFillContent,
++  parseListenCatchContent,
+   parseMatchingContent,
+   parseMemoryCardsContent,
+   parseOddOneOutContent,
+@@ -57,6 +62,7 @@ import {
+   parseQuizContent,
+   parseReactionTapContent,
+   parseRhymeMatchContent,
++  parseRolePlayContent,
+   parseSentenceBuilderContent,
+   parseSimonSequenceContent,
+   parseSizeOrderContent,
+@@ -264,6 +270,18 @@ function renderTaskByType(
+       const content = parseClockReadingContent(rawContent);
+       return content ? <ClockReadingTask content={content} {...props} /> : null;
+     }
++    case "listen_catch": {
++      const content = parseListenCatchContent(rawContent);
++      return content ? <ListenCatchTask content={content} {...props} /> : null;
++    }
++    case "error_detective": {
++      const content = parseErrorDetectiveContent(rawContent);
++      return content ? <ErrorDetectiveTask content={content} {...props} /> : null;
++    }
++    case "role_play": {
++      const content = parseRolePlayContent(rawContent);
++      return content ? <RolePlayTask content={content} {...props} /> : null;
++    }
+     default:
+       return null;
+   }
+diff --git a/src/features/mission/languageTasks.test.ts b/src/features/mission/languageTasks.test.ts
+new file mode 100644
+index 0000000..177ffc6
+--- /dev/null
++++ b/src/features/mission/languageTasks.test.ts
+@@ -0,0 +1,154 @@
++import { describe, expect, it } from "vitest";
++
++import {
++  chooseRolePlayReply,
++  errorDetectiveFixedWords,
++  isErrorFix,
++  isListenCatchSolved,
++  isRolePlayOver,
++  listenCatchTiles,
++  startRolePlay,
++} from "./languageTasks";
++import {
++  parseErrorDetectiveContent,
++  parseListenCatchContent,
++  parseRolePlayContent,
++  type ErrorDetectiveContent,
++  type ListenCatchContent,
++  type RolePlayContent,
++} from "./types";
++
++function listen(sentence: string, distractors: string[] = []): ListenCatchContent {
++  const parsed = parseListenCatchContent({ sentence, distractors });
++  if (!parsed) throw new Error("fixture did not parse");
++  return parsed;
++}
++
++describe("listenCatchTiles", () => {
++  it("lays out every word and distractor once, never already in order", () => {
++    const content = listen("I can see a big red bus", ["car", "blue"]);
++    for (let run = 0; run < 50; run++) {
++      const tiles = listenCatchTiles(content);
++      expect(tiles.map((t) => t.text).sort()).toEqual(
++        [...content.words, ...content.distractors].sort()
++      );
++      const firstWords = tiles
++        .slice(0, content.words.length)
++        .map((t) => t.text)
++        .join(" ");
++      expect(firstWords).not.toBe(content.sentence);
++    }
++  });
++});
++
++describe("isListenCatchSolved", () => {
++  const content = listen("the cat and the dog");
++  const tiles = content.words.map((text, id) => ({ id, text }));
++
++  it("accepts the sentence in order, either copy of a repeated word included", () => {
++    expect(isListenCatchSolved(content, tiles, [0, 1, 2, 3, 4])).toBe(true);
++    expect(isListenCatchSolved(content, tiles, [3, 1, 2, 0, 4])).toBe(true);
++  });
++
++  it("rejects the wrong order and a partial answer", () => {
++    expect(isListenCatchSolved(content, tiles, [1, 0, 2, 3, 4])).toBe(false);
++    expect(isListenCatchSolved(content, tiles, [0, 1, 2])).toBe(false);
++  });
++});
++
++function detective(raw: Record<string, string | number>): ErrorDetectiveContent {
++  const parsed = parseErrorDetectiveContent(raw);
++  if (!parsed) throw new Error("fixture did not parse");
++  return parsed;
++}
++
++describe("Error Detective", () => {
++  it("accepts the fix whatever its case or edge punctuation", () => {
++    const content = detective({
++      sentence: "She don't like it.",
++      errorIndex: 1,
++      correction: "doesn't",
++    });
++    expect(isErrorFix(content, "Doesn't")).toBe(true);
++    expect(isErrorFix(content, " doesn't. ")).toBe(true);
++    expect(isErrorFix(content, "dont")).toBe(false);
++    expect(isErrorFix(content, "")).toBe(false);
++  });
++
++  it("carries the wrong word's punctuation over to a bare fix", () => {
++    const content = detective({ sentence: "Yesterday I goed.", errorIndex: 2, correction: "went" });
++    expect(errorDetectiveFixedWords(content)).toEqual(["Yesterday", "I", "went."]);
++  });
++
++  it("uses an authored fix with its own punctuation as written", () => {
++    const content = detective({ sentence: "Is it your?", errorIndex: 2, correction: "yours?" });
++    expect(errorDetectiveFixedWords(content)).toEqual(["Is", "it", "yours?"]);
++  });
++});
++
++function rolePlay(): RolePlayContent {
++  const parsed = parseRolePlayContent({
++    character: "Barista",
++    nodes: [
++      {
++        id: "hi",
++        line: "Hi! What would you like?",
++        translation: "Привіт!",
++        replies: [
++          { text: "A tea, please.", next: "size" },
++          { text: "Tea.", ok: false, feedback: "Say please!" },
++          { text: "Nothing, bye!", next: null },
++        ],
++      },
++      { id: "size", line: "Small or large?", replies: [{ text: "Small.", next: "end" }] },
++      { id: "end", line: "Here you go!" },
++    ],
++  });
++  if (!parsed) throw new Error("fixture did not parse");
++  return parsed;
++}
++
++describe("role play", () => {
++  it("opens with the character's first line", () => {
++    const state = startRolePlay(rolePlay());
++    expect(state.nodeId).toBe("hi");
++    expect(state.transcript).toEqual([
++      { from: "character", text: "Hi! What would you like?", translation: "Привіт!", ok: true },
++    ]);
++  });
++
++  it("answers a reply that doesn't fit, counts it, and keeps the same choices", () => {
++    const content = rolePlay();
++    const state = chooseRolePlayReply(content, startRolePlay(content), 1);
++    expect(state.nodeId).toBe("hi");
++    expect(state.misses).toBe(1);
++    expect(state.transcript.slice(-2).map((l) => [l.from, l.text, l.ok])).toEqual([
++      ["student", "Tea.", false],
++      ["character", "Say please!", true],
++    ]);
++  });
++
++  it("walks to the end node and finishes there", () => {
++    const content = rolePlay();
++    let state = startRolePlay(content);
++    state = chooseRolePlayReply(content, state, 0);
++    expect(state.nodeId).toBe("size");
++    state = chooseRolePlayReply(content, state, 0);
++    expect(isRolePlayOver(state)).toBe(true);
++    expect(state.transcript.at(-1)?.text).toBe("Here you go!");
++    expect(chooseRolePlayReply(content, state, 0)).toBe(state);
++  });
++
++  it("ends right away on a fitting reply that leads nowhere", () => {
++    const content = rolePlay();
++    const state = chooseRolePlayReply(content, startRolePlay(content), 2);
++    expect(isRolePlayOver(state)).toBe(true);
++    expect(state.transcript.at(-1)).toMatchObject({ from: "student", text: "Nothing, bye!" });
++  });
++
++  it("ignores an index with no reply behind it", () => {
++    const content = rolePlay();
++    const state = startRolePlay(content);
++    expect(chooseRolePlayReply(content, state, 7)).toBe(state);
++  });
++});
+diff --git a/src/features/mission/languageTasks.ts b/src/features/mission/languageTasks.ts
+new file mode 100644
+index 0000000..2857a3b
+--- /dev/null
++++ b/src/features/mission/languageTasks.ts
+@@ -0,0 +1,150 @@
++import { normalizeWord, shuffle } from "./taskUtils";
++import type { ErrorDetectiveContent, ListenCatchContent, RolePlayContent } from "./types";
++
++/*
++ * Play rules for the language-practice task types (`listen_catch`,
++ * `error_detective`, `role_play`). The web and native renderers both draw from
++ * these, so the two platforms agree on what counts as solved. None of it
++ * touches rewards: a task only ever reports that it is done.
++ */
++
++/* ── Listen & Catch ─────────────────────────────────────────────────────── */
++
++export interface ListenTile {
++  id: number;
++  text: string;
++}
++
++/**
++ * The tiles a `listen_catch` task lays out: one per answer word (ids
++ * `0…words.length - 1`, in sentence order) plus one per distractor, shuffled
++ * so they never already read as the answer.
++ */
++export function listenCatchTiles(content: ListenCatchContent): ListenTile[] {
++  const tiles = [...content.words, ...content.distractors].map((text, id) => ({ id, text }));
++  const answer = content.words.join(" ");
++  const reads = (list: ListenTile[]) =>
++    list
++      .slice(0, content.words.length)
++      .map((t) => t.text)
++      .join(" ");
++  let out = shuffle(tiles);
++  for (let i = 0; i < 8 && reads(out) === answer; i++) out = shuffle(tiles);
++  return out;
++}
++
++/**
++ * Whether the placed tiles spell the sentence. Compared by text, not id, so a
++ * sentence repeating a word ("the cat and the dog") accepts either "the".
++ */
++export function isListenCatchSolved(
++  content: ListenCatchContent,
++  tiles: readonly ListenTile[],
++  placedIds: readonly number[]
++): boolean {
++  if (placedIds.length !== content.words.length) return false;
++  return placedIds.every(
++    (id, index) => tiles.find((t) => t.id === id)?.text === content.words[index]
++  );
++}
++
++/** Wrong full attempts after which the sentence's text is shown as a hint. */
++export const LISTEN_CATCH_HINT_AFTER = 2;
++
++/* ── Error Detective ────────────────────────────────────────────────────── */
++
++/** Whether `candidate` is the right fix, forgiving case and edge punctuation. */
++export function isErrorFix(content: ErrorDetectiveContent, candidate: string): boolean {
++  return (
++    normalizeWord(candidate) !== "" &&
++    normalizeWord(candidate) === normalizeWord(content.correction)
++  );
++}
++
++/**
++ * The sentence with its mistake fixed. Punctuation stuck to the wrong word
++ * ("goed.") stays with the fix when the authored correction has none of its
++ * own ("went" → "went.").
++ */
++export function errorDetectiveFixedWords(content: ErrorDetectiveContent): string[] {
++  const wrong = content.words[content.errorIndex];
++  const lead = /^[^\p{L}\p{N}]*/u.exec(wrong)?.[0] ?? "";
++  const trail = /[^\p{L}\p{N}]*$/u.exec(wrong)?.[0] ?? "";
++  const bare = !/^[^\p{L}\p{N}]|[^\p{L}\p{N}]$/u.test(content.correction);
++  const fix = bare ? `${lead}${content.correction}${trail}` : content.correction;
++  return content.words.map((word, index) => (index === content.errorIndex ? fix : word));
++}
++
++/** Wrong taps after which the wrong word is pointed out. */
++export const ERROR_DETECTIVE_HINT_AFTER = 2;
++
++/* ── Role Play ──────────────────────────────────────────────────────────── */
++
++export interface RolePlayLine {
++  from: "character" | "student";
++  text: string;
++  translation: string | null;
++  /** Student lines only: whether the reply fitted. */
++  ok: boolean;
++}
++
++export interface RolePlayState {
++  /** The node whose replies are on offer; `null` once the conversation is over. */
++  nodeId: string | null;
++  transcript: RolePlayLine[];
++  /** Replies picked that didn't fit. */
++  misses: number;
++}
++
++function characterLine(text: string, translation: string | null): RolePlayLine {
++  return { from: "character", text, translation, ok: true };
++}
++
++function afterArriving(
++  content: RolePlayContent,
++  nodeId: string,
++  transcript: RolePlayLine[],
++  misses: number
++) {
++  const node = content.nodes[nodeId];
++  const lines = [...transcript, characterLine(node.line, node.translation)];
++  return { nodeId: node.replies.length > 0 ? nodeId : null, transcript: lines, misses };
++}
++
++/** The conversation's opening: the character's first line. */
++export function startRolePlay(content: RolePlayContent): RolePlayState {
++  return afterArriving(content, content.startId, [], 0);
++}
++
++/**
++ * The student picks reply `index` at the current node. A reply that fits moves
++ * the conversation on (or ends it); one that doesn't gets the character's
++ * reaction and leaves the same replies on offer. A finished conversation, or
++ * an index out of range, returns the state unchanged.
++ */
++export function chooseRolePlayReply(
++  content: RolePlayContent,
++  state: RolePlayState,
++  index: number
++): RolePlayState {
++  if (state.nodeId === null) return state;
++  const reply = content.nodes[state.nodeId].replies[index];
++  if (!reply) return state;
++
++  const said: RolePlayLine = { from: "student", text: reply.text, translation: null, ok: reply.ok };
++  if (!reply.ok) {
++    return {
++      nodeId: state.nodeId,
++      transcript: [...state.transcript, said, characterLine(reply.feedback, null)],
++      misses: state.misses + 1,
++    };
++  }
++  if (reply.next === null) {
++    return { nodeId: null, transcript: [...state.transcript, said], misses: state.misses };
++  }
++  return afterArriving(content, reply.next, [...state.transcript, said], state.misses);
++}
++
++export function isRolePlayOver(state: RolePlayState): boolean {
++  return state.nodeId === null;
++}
+diff --git a/src/features/mission/speech.test.ts b/src/features/mission/speech.test.ts
+new file mode 100644
+index 0000000..e952e26
+--- /dev/null
++++ b/src/features/mission/speech.test.ts
+@@ -0,0 +1,50 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++import { playOrSpeak, SLOW_SPEECH_RATE, speakText } from "./speech";
++
++class FakeUtterance {
++  lang = "";
++  rate = 1;
++  constructor(public text: string) {}
++}
++
++function installSpeech() {
++  const synth = { cancel: vi.fn(), speak: vi.fn() };
++  vi.stubGlobal("window", { speechSynthesis: synth });
++  vi.stubGlobal("SpeechSynthesisUtterance", FakeUtterance);
++  return synth;
++}
++
++afterEach(() => vi.unstubAllGlobals());
++
++describe("speakText", () => {
++  it("cancels what is playing and speaks English at the given rate", () => {
++    const synth = installSpeech();
++    expect(speakText("Hello there", SLOW_SPEECH_RATE)).toBe(true);
++    expect(synth.cancel).toHaveBeenCalledOnce();
++    const utterance = synth.speak.mock.calls[0][0] as FakeUtterance;
++    expect(utterance).toMatchObject({ text: "Hello there", lang: "en-US", rate: SLOW_SPEECH_RATE });
++  });
++
++  it("reports false when the browser has no speech synthesis", () => {
++    vi.stubGlobal("window", {});
++    expect(speakText("Hello")).toBe(false);
++  });
++});
++
++describe("playOrSpeak", () => {
++  it("restarts an authored clip, slowed for a slow request", () => {
++    const synth = installSpeech();
++    const audio = { currentTime: 4, playbackRate: 1, play: vi.fn(() => Promise.resolve()) };
++    playOrSpeak(audio as unknown as HTMLAudioElement, "Hi", SLOW_SPEECH_RATE);
++    expect(audio).toMatchObject({ currentTime: 0, playbackRate: 0.7 });
++    expect(audio.play).toHaveBeenCalledOnce();
++    expect(synth.speak).not.toHaveBeenCalled();
++  });
++
++  it("falls back to speech when there is no clip", () => {
++    const synth = installSpeech();
++    playOrSpeak(null, "Hi");
++    expect(synth.speak).toHaveBeenCalledOnce();
++  });
++});
+diff --git a/src/features/mission/speech.ts b/src/features/mission/speech.ts
+new file mode 100644
+index 0000000..cd2dd53
+--- /dev/null
++++ b/src/features/mission/speech.ts
+@@ -0,0 +1,39 @@
++/** Speech-synthesis rate for normal playback — a touch slower than conversation. */
++export const NORMAL_SPEECH_RATE = 0.9;
++/** Rate for the "slowly" button on listening tasks. */
++export const SLOW_SPEECH_RATE = 0.55;
++
++/**
++ * Says `text` in English with the browser's speech synthesis, cutting off
++ * anything already being said. Returns false when the browser has none (the
++ * caller can then fall back to showing the text).
++ */
++export function speakText(text: string, rate: number = NORMAL_SPEECH_RATE): boolean {
++  const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
++  if (!synth || typeof SpeechSynthesisUtterance === "undefined") return false;
++  synth.cancel();
++  const utterance = new SpeechSynthesisUtterance(text);
++  utterance.lang = "en-US";
++  utterance.rate = rate;
++  synth.speak(utterance);
++  return true;
++}
++
++/**
++ * Plays an authored clip at `rate` from the start, or says `text` when there
++ * is no clip. A slow request slows the clip itself, which keeps its pitch in
++ * every current browser.
++ */
++export function playOrSpeak(
++  audio: HTMLAudioElement | null,
++  text: string,
++  rate: number = NORMAL_SPEECH_RATE
++): boolean {
++  if (audio) {
++    audio.currentTime = 0;
++    audio.playbackRate = rate < NORMAL_SPEECH_RATE ? 0.7 : 1;
++    void audio.play();
++    return true;
++  }
++  return speakText(text, rate);
++}
+diff --git a/src/features/mission/taskUtils.ts b/src/features/mission/taskUtils.ts
+index a1621c3..154a8ef 100644
+--- a/src/features/mission/taskUtils.ts
++++ b/src/features/mission/taskUtils.ts
+@@ -12,3 +12,15 @@ export function shuffle<T>(input: readonly T[]): T[] {
+ export function normalizeAnswer(value: string): string {
+   return value.trim().toLowerCase().replace(/\s+/g, " ");
+ }
++
++/**
++ * Normalizes a single word for comparison: case-insensitive, and ignoring the
++ * punctuation stuck to its edges — so "went", "Went" and "went." are the same
++ * word, but "won't" keeps its apostrophe.
++ */
++export function normalizeWord(value: string): string {
++  return value
++    .trim()
++    .toLowerCase()
++    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
++}
+diff --git a/src/features/mission/types.test.ts b/src/features/mission/types.test.ts
+index cc38f37..5cd1a2a 100644
+--- a/src/features/mission/types.test.ts
++++ b/src/features/mission/types.test.ts
+@@ -1,13 +1,18 @@
+ import { describe, expect, it } from "vitest";
+ 
+ import {
++  MAX_ROLE_PLAY_NODES,
+   parseCrosswordContent,
++  parseErrorDetectiveContent,
+   parseFillBlankContent,
+   parseFlashcardsContent,
++  parseListenCatchContent,
+   parseMatchingContent,
+   parseMemoryCardsContent,
++  parseRolePlayContent,
+   parseStorySequencingContent,
+   parseWordSearchContent,
++  ROLE_PLAY_RETRY_LINE,
+ } from "./types";
+ 
+ /**
+@@ -130,3 +135,126 @@ describe("parseCrosswordContent", () => {
+     expect(parseCrosswordContent({ entries: [{ answer: "A", clue: "letter", row: 0, col: 0 }] })).toBeNull();
+   });
+ });
++
++describe("parseListenCatchContent", () => {
++  it("splits the sentence into answer words, single-spaced", () => {
++    const parsed = parseListenCatchContent({ sentence: "  Where   is the cat? " });
++    expect(parsed?.words).toEqual(["Where", "is", "the", "cat?"]);
++    expect(parsed?.sentence).toBe("Where is the cat?");
++    expect(parsed?.prompt).toBe("Listen and build what you hear");
++  });
++
++  it("drops distractors that are answer words or repeats, and keeps four at most", () => {
++    const parsed = parseListenCatchContent({
++      sentence: "I like the dog.",
++      distractors: ["dog", "Like", "cat", "cat", "a", "an", "his", "her"],
++    });
++    expect(parsed?.distractors).toEqual(["cat", "a", "an", "his"]);
++  });
++
++  it("rejects a sentence too short or too long to build", () => {
++    expect(parseListenCatchContent({ sentence: "Hello" })).toBeNull();
++    expect(parseListenCatchContent({ sentence: Array(15).fill("word").join(" ") })).toBeNull();
++    expect(parseListenCatchContent({})).toBeNull();
++  });
++
++  it("accepts the snake_case audio key", () => {
++    expect(parseListenCatchContent({ sentence: "Good morning", audio_url: "a.mp3" })?.audioUrl).toBe("a.mp3");
++  });
++});
++
++describe("parseErrorDetectiveContent", () => {
++  const base = { sentence: "She don't like apples.", errorIndex: 1, correction: "doesn't" };
++
++  it("keeps the authored sentence and slots the fix into the options", () => {
++    const parsed = parseErrorDetectiveContent({ ...base, options: ["isn't", "not"] });
++    expect(parsed?.words).toEqual(["She", "don't", "like", "apples."]);
++    expect(parsed?.options).toContain("doesn't");
++    expect(parsed?.options).toHaveLength(3);
++  });
++
++  it("finds the wrong word by text when no index is given", () => {
++    const parsed = parseErrorDetectiveContent({
++      sentence: "Yesterday I goed home.",
++      errorWord: "goed",
++      correction: "went",
++    });
++    expect(parsed?.errorIndex).toBe(2);
++    expect(parsed?.options).toEqual([]);
++  });
++
++  it("rejects a fix that is the same word as the mistake", () => {
++    expect(parseErrorDetectiveContent({ ...base, correction: "Don't" })).toBeNull();
++  });
++
++  it("rejects an index outside the sentence and a missing fix", () => {
++    expect(parseErrorDetectiveContent({ ...base, errorIndex: 4 })).toBeNull();
++    expect(parseErrorDetectiveContent({ ...base, errorIndex: 1.5 })).toBeNull();
++    expect(parseErrorDetectiveContent({ ...base, correction: " " })).toBeNull();
++    expect(parseErrorDetectiveContent({ sentence: base.sentence, errorWord: "pears", correction: "x" })).toBeNull();
++  });
++});
++
++describe("parseRolePlayContent", () => {
++  const nodes = [
++    {
++      id: "hi",
++      line: "Hi! What would you like?",
++      replies: [
++        { text: "A tea, please.", next: "bye" },
++        { text: "Tea.", ok: false, feedback: "Say please!" },
++        { text: "Whatever.", correct: false },
++      ],
++    },
++    { id: "bye", line: "Here you go!" },
++  ];
++
++  it("keys nodes by id and fills in the defaults", () => {
++    const parsed = parseRolePlayContent({ nodes });
++    expect(parsed?.startId).toBe("hi");
++    expect(parsed?.character).toBe("Friend");
++    expect(parsed?.nodes.bye.replies).toEqual([]);
++    expect(parsed?.nodes.hi.replies[1]).toEqual({ text: "Tea.", ok: false, next: null, feedback: "Say please!" });
++    expect(parsed?.nodes.hi.replies[2].feedback).toBe(ROLE_PLAY_RETRY_LINE);
++  });
++
++  it("treats a reply as fitting unless it says otherwise", () => {
++    expect(parseRolePlayContent({ nodes })?.nodes.hi.replies[0].ok).toBe(true);
++  });
++
++  it("rejects a reply that points at a node that doesn't exist", () => {
++    const broken = [{ ...nodes[0], replies: [{ text: "A tea", next: "nowhere" }] }, nodes[1]];
++    expect(parseRolePlayContent({ nodes: broken })).toBeNull();
++  });
++
++  it("rejects a node where every reply is wrong", () => {
++    const stuck = [{ id: "hi", line: "Hi!", replies: [{ text: "No", ok: false }] }];
++    expect(parseRolePlayContent({ nodes: stuck })).toBeNull();
++  });
++
++  it("rejects a conversation that can loop forever", () => {
++    const loop = [
++      { id: "a", line: "A", replies: [{ text: "go", next: "b" }] },
++      { id: "b", line: "B", replies: [{ text: "back", next: "a" }] },
++    ];
++    expect(parseRolePlayContent({ nodes: loop })).toBeNull();
++  });
++
++  it("allows two paths that meet again", () => {
++    const diamond = [
++      { id: "a", line: "A", replies: [{ text: "left", next: "b" }, { text: "right", next: "c" }] },
++      { id: "b", line: "B", replies: [{ text: "on", next: "d" }] },
++      { id: "c", line: "C", replies: [{ text: "on", next: "d" }] },
++      { id: "d", line: "D" },
++    ];
++    expect(parseRolePlayContent({ nodes: diamond })).not.toBeNull();
++  });
++
++  it("rejects duplicate ids, an unknown start and oversized content", () => {
++    expect(parseRolePlayContent({ nodes: [nodes[1], nodes[1]] })).toBeNull();
++    expect(parseRolePlayContent({ nodes, start: "missing" })).toBeNull();
++    const many = Array.from({ length: MAX_ROLE_PLAY_NODES + 1 }, (_, i) => ({ id: `n${i}`, line: "Hi" }));
++    expect(parseRolePlayContent({ nodes: many })).toBeNull();
++    expect(parseRolePlayContent({ nodes: [] })).toBeNull();
++  });
++});
+diff --git a/src/features/mission/types.ts b/src/features/mission/types.ts
+index f417e43..807dd49 100644
+--- a/src/features/mission/types.ts
++++ b/src/features/mission/types.ts
+@@ -1,5 +1,7 @@
+ import type { Database, Json } from "@/types/database";
+ 
++import { normalizeWord } from "./taskUtils";
++
+ /* ── Row & enum aliases ───────────────────────────────────────────────────── */
+ export type MissionTaskType = Database["public"]["Enums"]["mission_task_type"];
+ 
+@@ -55,6 +57,9 @@ const TASK_TYPE_LABELS: Record<MissionTaskType, string> = {
+   size_order: "Size Order",
+   spot_the_difference: "Spot the Difference",
+   clock_reading: "Clock Reading",
++  listen_catch: "Listen & Catch",
++  error_detective: "Error Detective",
++  role_play: "Role Play",
+ };
+ 
+ export function taskTypeLabel(taskType: MissionTaskType): string {
+@@ -104,6 +109,12 @@ const TASK_INSTRUCTIONS: Record<MissionTaskType, string> = {
+   size_order: "Tap the items in order, from smallest to largest.",
+   spot_the_difference: "Tap the one item in the grid that's different from the rest.",
+   clock_reading: "Read the clock, then tap the matching time.",
++  listen_catch:
++    "Tap the speaker to hear the sentence, then tap the words in the order you heard them. The turtle plays it slowly.",
++  error_detective:
++    "One word in the sentence is wrong. Tap it, then pick or type the right word.",
++  role_play:
++    "Read what the character says — tap their bubble to hear it — then tap your reply. Keep the conversation going to the end.",
+ };
+ 
+ export function taskTypeInstructions(taskType: MissionTaskType): string {
+@@ -966,3 +977,214 @@ export function parseClockReadingContent(content: Json): ClockReadingContent | n
+     correctIndex,
+   };
+ }
++
++/* ── Language-practice task types: listening, error correction, role play ─── */
++
++/** Longest sentence `listen_catch` and `error_detective` accept, in words. */
++export const MAX_SENTENCE_WORDS = 14;
++
++/** Splits authored sentence text into the words the tasks lay out as tiles. */
++function sentenceWords(value: string | null | undefined): string[] {
++  return (value ?? "").trim().split(/\s+/).filter(Boolean);
++}
++
++export interface ListenCatchContent {
++  prompt: string;
++  /** The sentence the student hears, single-spaced. */
++  sentence: string;
++  /** `sentence` split on whitespace — the tiles that make up the answer, in order. */
++  words: string[];
++  /** Extra tiles that are not in the sentence. Never equal to one of `words`. */
++  distractors: string[];
++  audioUrl: string | null;
++  translation: string | null;
++}
++
++export function parseListenCatchContent(content: Json): ListenCatchContent | null {
++  if (!isRecord(content)) return null;
++  const words = sentenceWords(asString(content.sentence));
++  if (words.length < 2 || words.length > MAX_SENTENCE_WORDS) return null;
++
++  // A distractor that is also an answer word would make two tiles look the
++  // same while only one of them counts — drop it, along with repeats.
++  const taken = new Set(words.map(normalizeWord));
++  const distractors: string[] = [];
++  for (const raw of asStringArray(content.distractors)) {
++    const text = raw.trim();
++    const key = normalizeWord(text);
++    if (!key || taken.has(key)) continue;
++    taken.add(key);
++    distractors.push(text);
++    if (distractors.length === 4) break;
++  }
++
++  return {
++    prompt: asString(content.prompt) ?? "Listen and build what you hear",
++    sentence: words.join(" "),
++    words,
++    distractors,
++    audioUrl: asString(content.audioUrl ?? content.audio_url),
++    translation: asString(content.translation),
++  };
++}
++
++export interface ErrorDetectiveContent {
++  prompt: string;
++  /** The sentence as authored — with its mistake — split into words. */
++  words: string[];
++  /** Index into `words` of the one wrong word. */
++  errorIndex: number;
++  /** The word that replaces `words[errorIndex]`. */
++  correction: string;
++  /** Fixes to pick from, always including `correction`; empty means type it. */
++  options: string[];
++  /** Why the word was wrong — shown once the sentence is fixed. */
++  explanation: string | null;
++  translation: string | null;
++}
++
++export function parseErrorDetectiveContent(content: Json): ErrorDetectiveContent | null {
++  if (!isRecord(content)) return null;
++  const words = sentenceWords(asString(content.sentence));
++  if (words.length < 2 || words.length > MAX_SENTENCE_WORDS) return null;
++
++  // The wrong word is given by position, or — easier to author by hand — by
++  // the word itself, in which case its first occurrence is the one.
++  let errorIndex = asNumber(content.errorIndex ?? content.error_index);
++  if (errorIndex === null) {
++    const errorWord = normalizeWord(asString(content.errorWord ?? content.error_word) ?? "");
++    const found = errorWord ? words.findIndex((w) => normalizeWord(w) === errorWord) : -1;
++    errorIndex = found >= 0 ? found : null;
++  }
++  if (errorIndex === null || !Number.isInteger(errorIndex)) return null;
++  if (errorIndex < 0 || errorIndex >= words.length) return null;
++
++  const correction = asString(content.correction)?.trim();
++  // A "fix" that is the same word as the mistake leaves nothing to find.
++  if (!correction || normalizeWord(correction) === normalizeWord(words[errorIndex])) return null;
++
++  const options = asStringArray(content.options).map((o) => o.trim()).filter(Boolean);
++  return {
++    prompt: asString(content.prompt) ?? "Find the mistake and fix it",
++    words,
++    errorIndex,
++    correction,
++    options: withAnswer(options, correction),
++    explanation: asString(content.explanation),
++    translation: asString(content.translation),
++  };
++}
++
++/** What the character says when the student picks a reply that doesn't fit. */
++export const ROLE_PLAY_RETRY_LINE = "Sorry? Could you say that another way?";
++
++/** Most nodes a `role_play` conversation may have. */
++export const MAX_ROLE_PLAY_NODES = 20;
++
++export interface RolePlayReply {
++  text: string;
++  /** False for a reply that doesn't fit — the character reacts, and the student tries again. */
++  ok: boolean;
++  /** The node an `ok` reply leads to; `null` ends the conversation. Always `null` when not `ok`. */
++  next: string | null;
++  /** The character's reaction to a reply that isn't `ok`. */
++  feedback: string;
++}
++
++export interface RolePlayNode {
++  id: string;
++  /** What the character says at this point of the conversation. */
++  line: string;
++  translation: string | null;
++  /** The student's choices. Empty on a node that ends the conversation. */
++  replies: RolePlayReply[];
++}
++
++export interface RolePlayContent {
++  prompt: string;
++  /** Where the conversation happens, e.g. "At the café". */
++  scene: string | null;
++  character: string;
++  characterEmoji: string;
++  startId: string;
++  /** Every node, keyed by id. Guaranteed acyclic along `ok` replies, so every path ends. */
++  nodes: Record<string, RolePlayNode>;
++}
++
++export function parseRolePlayContent(content: Json): RolePlayContent | null {
++  if (!isRecord(content)) return null;
++  const rawNodes = content.nodes;
++  if (!Array.isArray(rawNodes) || rawNodes.length === 0 || rawNodes.length > MAX_ROLE_PLAY_NODES) {
++    return null;
++  }
++
++  // Ids first, so a reply may point at a node that is listed after it.
++  const nodes: Record<string, RolePlayNode> = {};
++  const order: string[] = [];
++  for (const raw of rawNodes) {
++    if (!isRecord(raw)) return null;
++    const id = asString(raw.id)?.trim();
++    const line = asString(raw.line)?.trim();
++    if (!id || !line || id in nodes) return null;
++    nodes[id] = { id, line, translation: asString(raw.translation), replies: [] };
++    order.push(id);
++  }
++
++  for (const [index, raw] of rawNodes.entries()) {
++    const node = nodes[order[index]];
++    const rawReplies = isRecord(raw) && Array.isArray(raw.replies) ? raw.replies : [];
++    if (rawReplies.length > 4) return null;
++    for (const rawReply of rawReplies) {
++      if (!isRecord(rawReply)) return null;
++      const text = asString(rawReply.text)?.trim();
++      if (!text) return null;
++      const ok = (rawReply.ok ?? rawReply.correct) !== false;
++      const next = ok ? (asString(rawReply.next)?.trim() || null) : null;
++      // A reply leading nowhere that exists would strand the student mid-chat.
++      if (next !== null && !(next in nodes)) return null;
++      node.replies.push({
++        text,
++        ok,
++        next,
++        feedback: asString(rawReply.feedback)?.trim() || ROLE_PLAY_RETRY_LINE,
++      });
++    }
++    // Every choice being wrong is a dead end the student cannot leave.
++    if (node.replies.length > 0 && !node.replies.some((r) => r.ok)) return null;
++  }
++
++  const startId = asString(content.start ?? content.startId ?? content.start_id)?.trim() || order[0];
++  if (!(startId in nodes)) return null;
++  if (hasRolePlayCycle(nodes, startId)) return null;
++
++  return {
++    prompt: asString(content.prompt) ?? "Keep the conversation going",
++    scene: asString(content.scene),
++    character: asString(content.character)?.trim() || "Friend",
++    characterEmoji: asString(content.characterEmoji ?? content.character_emoji)?.trim() || "🙂",
++    startId,
++    nodes,
++  };
++}
++
++/**
++ * True when some `ok` reply reachable from `startId` leads back to a node
++ * already on the path. A loop would let a conversation run forever, so the
++ * parser treats it as unplayable content.
++ */
++function hasRolePlayCycle(nodes: Record<string, RolePlayNode>, startId: string): boolean {
++  const done = new Set<string>();
++  const onPath = new Set<string>();
++  const visit = (id: string): boolean => {
++    if (onPath.has(id)) return true;
++    if (done.has(id)) return false;
++    onPath.add(id);
++    for (const reply of nodes[id].replies) {
++      if (reply.next !== null && visit(reply.next)) return true;
++    }
++    onPath.delete(id);
++    done.add(id);
++    return false;
++  };
++  return visit(startId);
++}
+diff --git a/src/features/parent/taskFamilies.ts b/src/features/parent/taskFamilies.ts
+index eb5d3d7..9978d07 100644
+--- a/src/features/parent/taskFamilies.ts
++++ b/src/features/parent/taskFamilies.ts
+@@ -40,6 +40,9 @@ const FAMILY_BY_TASK_TYPE: Record<MissionTaskType, TaskFamily> = {
+   dialogue_choice: "sentences",
+   cause_effect: "sentences",
+   analogy: "sentences",
++  listen_catch: "sentences",
++  error_detective: "sentences",
++  role_play: "sentences",
+ 
+   snake_game: "thinking",
+   bubble_pop: "thinking",
+diff --git a/src/types/database.ts b/src/types/database.ts
+index ae6a75f..b9e981b 100644
+--- a/src/types/database.ts
++++ b/src/types/database.ts
+@@ -1607,6 +1607,9 @@ export type Database = {
+         | "size_order"
+         | "spot_the_difference"
+         | "clock_reading"
++        | "listen_catch"
++        | "error_detective"
++        | "role_play"
+       user_role: "student" | "parent" | "admin" | "teacher"
+     }
+     CompositeTypes: {
+@@ -1776,6 +1779,9 @@ export const Constants = {
+         "size_order",
+         "spot_the_difference",
+         "clock_reading",
++        "listen_catch",
++        "error_detective",
++        "role_play",
+       ],
+       user_role: ["student", "parent", "admin", "teacher"],
+     },
+diff --git a/supabase/migrations/20261129000001_language_task_types.sql b/supabase/migrations/20261129000001_language_task_types.sql
+new file mode 100644
+index 0000000..2425d89
+--- /dev/null
++++ b/supabase/migrations/20261129000001_language_task_types.sql
+@@ -0,0 +1,17 @@
++-- SLAY CITY — three language-practice task types.
++--
++--   listen_catch     hear a sentence (authored clip or speech synthesis) and
++--                    rebuild it from word tiles, distractors included
++--   error_detective  find the one wrong word in a sentence, then fix it
++--   role_play        an authored, branching conversation with a character
++--
++-- Each is a client-rendered task that runs off `mission_tasks.content`; the
++-- content shapes and their parsers live in src/features/mission/types.ts.
++-- Reward and progress logic is unchanged — complete_mission still decides
++-- everything. New enum values only.
++--
++-- Postgres cannot use a new enum value in the transaction that added it, so
++-- the example templates are seeded by the next migration, not this one.
++alter type public.mission_task_type add value if not exists 'listen_catch';
++alter type public.mission_task_type add value if not exists 'error_detective';
++alter type public.mission_task_type add value if not exists 'role_play';
+diff --git a/supabase/migrations/20261129000002_seed_language_task_type_templates.sql b/supabase/migrations/20261129000002_seed_language_task_type_templates.sql
+new file mode 100644
+index 0000000..1ba71f1
+--- /dev/null
++++ b/supabase/migrations/20261129000002_seed_language_task_type_templates.sql
+@@ -0,0 +1,22 @@
++-- SLAY CITY — example content for the three task types added in
++-- 20261129000001 (run that file first: a new enum value is unusable in the
++-- transaction that created it).
++--
++-- Seeded UNPUBLISHED on purpose. Only published types are offered in the
++-- mission task-type dropdown, and a native build that predates these types
++-- shows them as a "not available yet — skip ahead" card. An admin tests each
++-- one at /admin/task-types and publishes it once the native release that plays
++-- it is in the stores.
++
++insert into public.task_type_templates (task_type, content, is_published)
++values
++  ('listen_catch',
++   '{"prompt":"Listen and build what you hear","sentence":"Can I have a glass of water, please?","distractors":["cup","milk"],"translation":"Можна мені склянку води, будь ласка?"}'::jsonb,
++   false),
++  ('error_detective',
++   '{"prompt":"Find the mistake and fix it","sentence":"She don''t like apples.","errorIndex":1,"correction":"doesn''t","options":["doesn''t","isn''t","not"],"explanation":"With he, she or it we say doesn''t, not don''t.","translation":"Вона не любить яблука."}'::jsonb,
++   false),
++  ('role_play',
++   '{"prompt":"Order a drink at the café","scene":"At the café","character":"Barista","characterEmoji":"🧑‍🍳","start":"hello","nodes":[{"id":"hello","line":"Hi there! What can I get you?","translation":"Привіт! Що вам подати?","replies":[{"text":"Can I have a hot chocolate, please?","next":"size"},{"text":"Give me chocolate.","ok":false,"feedback":"Hmm, that sounds a bit rude. Try asking politely!"},{"text":"I am fine, thank you.","ok":false,"feedback":"I''m glad! But what would you like to drink?"}]},{"id":"size","line":"Sure! Small or large?","translation":"Звісно! Маленький чи великий?","replies":[{"text":"Large, please.","next":"pay"},{"text":"Small, please.","next":"pay"},{"text":"Yes, please.","ok":false,"feedback":"Sorry — small or large?"}]},{"id":"pay","line":"That''s two pounds, please.","translation":"З вас два фунти, будь ласка.","replies":[{"text":"Here you are. Thank you!","next":"bye"},{"text":"How old are you?","ok":false,"feedback":"Ha! That''s a strange question. It''s two pounds, please."}]},{"id":"bye","line":"Thank you! Have a nice day!","translation":"Дякую! Гарного дня!","replies":[]}]}'::jsonb,
++   false)
++on conflict (task_type) do nothing;
+-- 
+2.43.0
+
