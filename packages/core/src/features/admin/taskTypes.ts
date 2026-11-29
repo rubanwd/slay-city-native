@@ -27,7 +27,6 @@ export const TASK_TYPES: MissionTaskType[] = [
   "counting_game",
   "simon_sequence",
   "reaction_tap",
-  "picture_reveal",
   "rhyme_match",
   "letter_fill",
   "dialogue_choice",

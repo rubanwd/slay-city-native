@@ -18,7 +18,6 @@ import {
   parseMatchingContent,
   parseMemoryCardsContent,
   parseOddOneOutContent,
-  parsePictureRevealContent,
   parseQuizContent,
   parseReactionTapContent,
   parseRhymeMatchContent,
@@ -57,7 +56,6 @@ import { ListenCatchTask } from "./tasks/ListenCatchTask";
 import { MatchingTask } from "./tasks/MatchingTask";
 import { MemoryCardsTask } from "./tasks/MemoryCardsTask";
 import { OddOneOutTask } from "./tasks/OddOneOutTask";
-import { PictureRevealTask } from "./tasks/PictureRevealTask";
 import { QuizTask } from "./tasks/QuizTask";
 import { ReactionTapTask } from "./tasks/ReactionTapTask";
 import { RhymeMatchTask } from "./tasks/RhymeMatchTask";
@@ -103,7 +101,6 @@ export const TASKS: Partial<Record<MissionTaskType, TaskRenderer>> = {
   matching: defineTask(parseMatchingContent, MatchingTask),
   memory_cards: defineTask(parseMemoryCardsContent, MemoryCardsTask),
   odd_one_out: defineTask(parseOddOneOutContent, OddOneOutTask),
-  picture_reveal: defineTask(parsePictureRevealContent, PictureRevealTask),
   quiz: defineTask(parseQuizContent, QuizTask),
   reaction_tap: defineTask(parseReactionTapContent, ReactionTapTask),
   rhyme_match: defineTask(parseRhymeMatchContent, RhymeMatchTask),

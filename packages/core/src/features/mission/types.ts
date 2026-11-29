@@ -47,7 +47,6 @@ const TASK_TYPE_LABELS: Record<MissionTaskType, string> = {
   counting_game: "Counting Game",
   simon_sequence: "Simon Sequence",
   reaction_tap: "Speed Tap",
-  picture_reveal: "Picture Reveal",
   rhyme_match: "Rhyme Match",
   letter_fill: "Missing Letters",
   dialogue_choice: "Pick the Reply",
@@ -99,7 +98,6 @@ const TASK_INSTRUCTIONS: Record<MissionTaskType, string> = {
   counting_game: "Count the objects, then tap the number that matches.",
   simon_sequence: "Watch the tiles light up, then tap them back in the same order.",
   reaction_tap: "Tap every correct word before the timer runs out — avoid the wrong ones.",
-  picture_reveal: "Tap Reveal to see more of the picture, then tap what it shows.",
   rhyme_match: "Tap the word that rhymes with the word shown.",
   letter_fill: "Tap the missing letters, in order, to complete the word.",
   dialogue_choice: "Read the line, then tap the best reply.",
@@ -745,30 +743,6 @@ export function parseReactionTapContent(content: Json): ReactionTapContent | nul
     correct,
     distractors: asStringArray(content.distractors).map((s) => s.trim()).filter(Boolean),
     roundSeconds,
-  };
-}
-
-export interface PictureRevealContent {
-  prompt: string;
-  imageUrl: string;
-  options: string[];
-  correctIndex: number;
-}
-
-export function parsePictureRevealContent(content: Json): PictureRevealContent | null {
-  if (!isRecord(content)) return null;
-  const imageUrl = asString(content.imageUrl ?? content.image_url);
-  const options = asStringArray(content.options);
-  if (!imageUrl || options.length < 2) return null;
-
-  const correctIndex = asNumber(content.correctIndex ?? content.correct_index) ?? -1;
-  if (correctIndex < 0 || correctIndex >= options.length) return null;
-
-  return {
-    prompt: asString(content.prompt) ?? "What's in the picture?",
-    imageUrl,
-    options,
-    correctIndex,
   };
 }
 
