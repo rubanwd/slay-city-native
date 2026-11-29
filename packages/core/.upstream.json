@@ -1,7 +1,7 @@
 {
   "upstream": "https://github.com/rubanwd/slay-city",
-  "syncedAt": "2026-11-29T13:18:04.955Z",
-  "syncedFrom": "5041747e52213213bbfb37fe2ec60f053a7ba1ce",
+  "syncedAt": "2026-11-29T13:27:18.333Z",
+  "syncedFrom": "527981a26bdb0fa41a1f6387c5eccb722d127579",
   "files": [
     {
       "local": "packages/core/src/types/database.ts",
