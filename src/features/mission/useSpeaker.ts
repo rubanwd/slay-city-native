@@ -1,6 +1,7 @@
 import type { AudioPlayer } from "expo-audio";
 import * as Speech from "expo-speech";
 import { useCallback, useEffect, useRef } from "react";
+import { Platform } from "react-native";
 
 import { useAppActive } from "~/hooks/useAppStateAwareInterval";
 import { audioAdapter } from "~/lib/audio-adapter";
@@ -12,10 +13,25 @@ export const SLOW_SPEECH_RATE = 0.55;
 /** How much a slow request slows an authored clip, as upstream's `playOrSpeak` does. */
 const SLOW_CLIP_RATE = 0.7;
 
+/**
+ * The language to ask the speech engine for. iOS takes a BCP 47 tag, but
+ * expo-speech on Android builds `new Locale(language)` from the string as a
+ * bare language code: "en-US" becomes the invalid language "en-us", Android
+ * reports it unsupported, and expo-speech falls back to the phone's own
+ * language — on a Ukrainian phone that reads English with a Ukrainian voice,
+ * or says nothing at all when the engine has no Ukrainian voice. "en" is a
+ * valid language code every engine has.
+ */
+export function speechLanguage(os: typeof Platform.OS = Platform.OS): string {
+  return os === "android" ? "en" : "en-US";
+}
+
 export interface SpeakOptions {
   /** An authored clip of `text`. Played instead of speech synthesis when it loads. */
   audioUrl?: string | null;
   slow?: boolean;
+  /** Called when the line could not be spoken (no speech engine, no voice), so the task can show it instead. */
+  onError?: () => void;
 }
 
 /**
@@ -49,7 +65,7 @@ export function useSpeaker(): (text: string, options?: SpeakOptions) => void {
     Speech.stop();
   }, [active]);
 
-  return useCallback((text: string, { audioUrl = null, slow = false }: SpeakOptions = {}) => {
+  return useCallback((text: string, { audioUrl = null, slow = false, onError }: SpeakOptions = {}) => {
     const speak = () => {
       Speech.stop();
       player.current?.player.pause();
@@ -57,7 +73,13 @@ export function useSpeaker(): (text: string, options?: SpeakOptions) => void {
       // first, so the line is heard on silent too (WP-6.2).
       void audioAdapter.ensureAudioMode("speech").then(() => {
         if (!disposed.current) {
-          Speech.speak(text, { language: "en-US", rate: slow ? SLOW_SPEECH_RATE : NORMAL_SPEECH_RATE });
+          Speech.speak(text, {
+            language: speechLanguage(),
+            rate: slow ? SLOW_SPEECH_RATE : NORMAL_SPEECH_RATE,
+            onError: () => {
+              if (!disposed.current) onError?.();
+            },
+          });
         }
       });
     };

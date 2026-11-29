@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { audioAdapter } from "~/lib/audio-adapter";
 
 import { TaskRunner } from "../TaskRunner";
+import { speechLanguage } from "../useSpeaker";
 
 vi.mock("expo-speech", () => ({ speak: vi.fn(), stop: vi.fn() }));
 vi.mock("~/lib/audio-adapter", () => ({
@@ -51,6 +52,21 @@ describe("listen_catch", () => {
     await act(async () => press("Play the sentence slowly"));
     const slow = vi.mocked(Speech.speak).mock.calls[1];
     expect(slow[1]?.rate).toBeLessThan(normal[1]?.rate ?? 0);
+  });
+
+  it("asks Android for a valid language code, not the BCP 47 tag it can't read", () => {
+    expect(speechLanguage("android")).toBe("en");
+    expect(speechLanguage("ios")).toBe("en-US");
+    expect(speechLanguage("web")).toBe("en-US");
+  });
+
+  it("shows the sentence when the phone can't speak it, so the task isn't stuck", async () => {
+    vi.mocked(Speech.speak).mockImplementation((_text, options) => options?.onError?.(new Error("no voice")));
+    run("listen_catch", content);
+    expect(screen.queryByText(/can't play the sentence/)).toBeNull();
+    await act(async () => press("Play the sentence"));
+    expect(screen.getByText("🔇 This phone can't play the sentence — read it instead: “I like red apples”")).toBeTruthy();
+    vi.mocked(Speech.speak).mockReset();
   });
 
   it("finishes once the words are tapped in the order heard", () => {
