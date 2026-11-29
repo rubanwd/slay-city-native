@@ -1597,7 +1597,6 @@ export type Database = {
         | "counting_game"
         | "simon_sequence"
         | "reaction_tap"
-        | "picture_reveal"
         | "rhyme_match"
         | "letter_fill"
         | "dialogue_choice"
@@ -1769,7 +1768,6 @@ export const Constants = {
         "counting_game",
         "simon_sequence",
         "reaction_tap",
-        "picture_reveal",
         "rhyme_match",
         "letter_fill",
         "dialogue_choice",

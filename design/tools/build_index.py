@@ -756,7 +756,6 @@ this file wins (each disagreement is listed in <a href="#deviations">§12</a> wi
         ("counting_game", "Counting Game", "4-col emoji grid (36) · number option tiles h2.", "tap"),
         ("simon_sequence", "Simon Sequence", "2-col tiles radius 16 border 2, 32 vertical: pink/cyan/lime/purple at /20–/30; lit = solid fill, black text, scale 1.05 (150ms). Wrong tap replays.", "timed"),
         ("reaction_tap", "Speed Tap", "Timer bar (6 tall, cyan, linear) · tray of word pills (radius full, border 2): tapped-right lime/15, tapped-wrong pink/40, missed-right lime/5 lime/70 at the end.", "timed"),
-        ("picture_reveal", "Picture Reveal", "Image 192 blurred 20 → 12 → 6 per “Reveal more”; options; answering removes the blur.", "tap"),
         ("rhyme_match", "Rhyme Match", "Target word h1 · 2-col option tiles.", "tap"),
         ("letter_fill", "Missing Letters", "Word slots 40×48 radius 12; shuffled letter bank; fill in order.", "tap"),
         ("dialogue_choice", "Pick the Reply", "Chat: 36 avatar circle (white/10) + bubble radius 16 with tail corner (tl 2), white/5 border white/15; reply bubbles right-aligned max 85% (tr 2) cyan/10 border cyan/40; reveal lime / pink.", "tap"),

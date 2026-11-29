@@ -42,7 +42,6 @@ export function isImageTaskContent(taskType: MissionTaskType, content: Json): bo
     case "quiz":
     case "true_false":
     case "word_scramble":
-    case "picture_reveal":
     case "flashcards":
       return true;
     case "matching":
@@ -65,8 +64,7 @@ export function getTaskImageSlots(taskType: MissionTaskType, content: Json): Tas
     case "vocabulary":
     case "word_scramble":
       return single(str(c.word));
-    case "quiz":
-    case "picture_reveal": {
+    case "quiz": {
       const options = Array.isArray(c.options) ? c.options : [];
       const opt = options[typeof c.correctIndex === "number" ? c.correctIndex : -1];
       const subject = (str(opt) || str(c.question)).trim();

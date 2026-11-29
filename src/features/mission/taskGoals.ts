@@ -30,7 +30,6 @@ export const TASK_GOALS: Record<MissionTaskType, { icon: string; title: string }
   counting_game: { icon: "🔢", title: "Count them up" },
   simon_sequence: { icon: "🎵", title: "Repeat the pattern" },
   reaction_tap: { icon: "⚡", title: "Tap fast!" },
-  picture_reveal: { icon: "🖼️", title: "What's in the picture?" },
   rhyme_match: { icon: "🎤", title: "Find the rhyme" },
   letter_fill: { icon: "🔤", title: "Add the missing letters" },
   dialogue_choice: { icon: "💬", title: "Pick the best reply" },

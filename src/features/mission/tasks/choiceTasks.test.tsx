@@ -99,14 +99,6 @@ const CASES: {
     fail: "Not quite — the odd one is highlighted.",
   },
   {
-    type: "picture_reveal",
-    content: { imageUrl: "https://cdn/cat.png", options: ["Cat", "Bus"], correctIndex: 0 },
-    prompt: "What's in the picture?",
-    right: "Cat",
-    wrong: "Bus",
-    success: "Sharp eyes! 🎉",
-  },
-  {
     type: "quiz",
     content: { question: "Which is a fruit?", options: ["Apple", "Chair"], correctIndex: 0 },
     prompt: "Which is a fruit?",
@@ -162,15 +154,6 @@ describe("dialogue_choice", () => {
     expect(screen.queryByText("Як справи?")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "Blue." }));
     expect(screen.getByText("Як справи?")).toBeTruthy();
-  });
-});
-
-describe("picture_reveal", () => {
-  it("offers to reveal more until the last hint, then stops", () => {
-    render(<TaskRunner taskType="picture_reveal" content={CASES[8].content} onComplete={vi.fn()} actionLabel="Next" />);
-    fireEvent.click(screen.getByRole("button", { name: "Reveal more" }));
-    fireEvent.click(screen.getByRole("button", { name: "Reveal more" }));
-    expect(screen.queryByRole("button", { name: "Reveal more" })).toBeNull();
   });
 });
 

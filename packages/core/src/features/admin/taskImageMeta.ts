@@ -4,12 +4,11 @@ import type { MissionTaskType } from "./taskTypes";
 import { getTaskImageSlots, isImageTaskContent } from "./taskImageSlots";
 
 /**
- * Which image-capable task types *require* their image to play. picture_reveal
- * and word-to-image matching don't render without it (louder badge); the rest
- * treat artwork as an optional enhancement.
+ * Which image-capable task types *require* their image to play. Word-to-image
+ * matching doesn't render without it (louder badge); the rest treat artwork as
+ * an optional enhancement.
  */
 const REQUIRED_IMAGE_TYPES: ReadonlySet<MissionTaskType> = new Set<MissionTaskType>([
-  "picture_reveal",
   "matching",
 ]);
 
