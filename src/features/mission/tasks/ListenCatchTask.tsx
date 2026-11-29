@@ -34,6 +34,8 @@ export function ListenCatchTask({ content, onComplete, actionLabel }: TaskProps<
   const [placed, setPlaced] = useState<number[]>([]);
   const [misses, setMisses] = useState(0);
   const [wrong, setWrong] = useState(false);
+  // The phone couldn't say the sentence: show it, so the task can still be done.
+  const [silent, setSilent] = useState(false);
   const shake = useShake(misses);
 
   const solved = isListenCatchSolved(content, tiles, placed);
@@ -60,11 +62,15 @@ export function ListenCatchTask({ content, onComplete, actionLabel }: TaskProps<
 
       <SpeakerButtons
         label="the sentence"
-        onPlay={() => say(sentence, { audioUrl })}
-        onPlaySlow={() => say(sentence, { audioUrl, slow: true })}
+        onPlay={() => say(sentence, { audioUrl, onError: () => setSilent(true) })}
+        onPlaySlow={() => say(sentence, { audioUrl, slow: true, onError: () => setSilent(true) })}
       />
 
-      {solved || misses >= LISTEN_CATCH_HINT_AFTER ? (
+      {silent && !solved ? (
+        <SlayText variant="small" color={alpha.white60} style={styles.center}>
+          {`🔇 This phone can't play the sentence — read it instead: “${sentence}”`}
+        </SlayText>
+      ) : solved || misses >= LISTEN_CATCH_HINT_AFTER ? (
         <SlayText variant="small" color={solved ? colors.limeGreen : alpha.white60} style={styles.center}>
           {solved ? sentence : `Hint: “${sentence}”`}
         </SlayText>
