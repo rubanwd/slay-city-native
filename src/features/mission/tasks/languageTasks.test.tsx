@@ -8,12 +8,15 @@ import { TaskRunner } from "../TaskRunner";
 import { speechLanguage } from "../useSpeaker";
 
 vi.mock("expo-speech", () => ({ speak: vi.fn(), stop: vi.fn() }));
+const volume = vi.hoisted(() => ({ current: null as number | null }));
+vi.mock("~/lib/device-volume", () => ({ getMediaVolume: () => volume.current }));
 vi.mock("~/lib/audio-adapter", () => ({
   audioAdapter: { createSoundPlayer: vi.fn(), ensureAudioMode: vi.fn(() => Promise.resolve()) },
 }));
 
 afterEach(() => {
   vi.clearAllMocks();
+  volume.current = null;
 });
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -59,6 +62,33 @@ describe("listen_catch", () => {
     expect(screen.queryByText(/Can't hear it/)).toBeNull();
     await act(async () => press("Play the sentence slowly"));
     expect(screen.getByText("🔈 Can't hear it? Turn up your phone's sound.")).toBeTruthy();
+  });
+
+  it("warns straight away, before any tap, when the phone's sound is off", () => {
+    volume.current = 0;
+    run("listen_catch", content);
+    expect(screen.getByText("🔇 Your sound is off. Turn it up to hear the sentence.")).toBeTruthy();
+  });
+
+  it("nudges the student when the sound is very low", () => {
+    volume.current = 0.05;
+    run("listen_catch", content);
+    expect(screen.getByText("🔈 Your sound is very low — turn it up.")).toBeTruthy();
+  });
+
+  it("says nothing about the sound when it is up, even after a tap", async () => {
+    volume.current = 0.6;
+    run("listen_catch", content);
+    await act(async () => press("Play the sentence"));
+    expect(screen.queryByText(/sound/)).toBeNull();
+  });
+
+  it("drops the warning on the next tap once the sound is turned up", async () => {
+    volume.current = 0;
+    run("listen_catch", content);
+    volume.current = 0.5;
+    await act(async () => press("Play the sentence"));
+    expect(screen.queryByText(/Your sound is off/)).toBeNull();
   });
 
   it("asks Android for a valid language code, not the BCP 47 tag it can't read", () => {

@@ -1,27 +1,61 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { alpha, colors, withAlpha } from "@slay/tokens";
+import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayPressable, SlayText } from "~/components/ui";
+import { useMediaVolume } from "~/hooks/useMediaVolume";
 
 /**
- * The line under a speaker once it has been tapped. The app cannot read the
- * phone's volume, and speech on a muted phone fails without any error — the
- * student just hears nothing and can't tell why. So whoever taps a speaker is
- * told, once, where the sound goes.
+ * What a speaker says about the phone's sound. Speech on a muted phone fails
+ * without any error — the student just hears nothing — so:
+ *
+ * - sound off: a warning straight away, before they even tap;
+ * - sound very low: a nudge to turn it up;
+ * - volume unknown (web, a build without the `DeviceVolume` module): once
+ *   they have tapped, a hint that the sound might be down;
+ * - sound fine: nothing.
+ *
+ * `played` counts the taps.
  */
-export function VolumeHint() {
-  return (
-    <SlayText
-      variant="small"
-      color={alpha.white60}
-      style={styles.hint}
-      accessibilityLiveRegion="polite"
-    >
-      {"🔈 Can't hear it? Turn up your phone's sound."}
-    </SlayText>
-  );
+export function VolumeHint({ played, what }: { played: number; what: string }) {
+  // Re-read on every render: each tap re-renders this with a new `played`.
+  const state = useMediaVolume();
+
+  if (state === "off") {
+    return (
+      <View style={styles.warning} accessibilityRole="alert" accessibilityLiveRegion="assertive">
+        <SlayText variant="bodyStrong" color={colors.neonPink} style={styles.hint}>
+          {`🔇 Your sound is off. Turn it up to hear ${what}.`}
+        </SlayText>
+      </View>
+    );
+  }
+  if (state === "low") {
+    return (
+      <SlayText
+        variant="small"
+        color={colors.neonPink}
+        style={styles.hint}
+        accessibilityLiveRegion="polite"
+      >
+        {"🔈 Your sound is very low — turn it up."}
+      </SlayText>
+    );
+  }
+  if (state === "unknown" && played > 0) {
+    return (
+      <SlayText
+        variant="small"
+        color={alpha.white60}
+        style={styles.hint}
+        accessibilityLiveRegion="polite"
+      >
+        {"🔈 Can't hear it? Turn up your phone's sound."}
+      </SlayText>
+    );
+  }
+  return null;
 }
 
 /**
@@ -38,9 +72,9 @@ export function SpeakerButtons({
   /** What is being played, for screen readers — "the sentence". */
   label: string;
 }) {
-  const [played, setPlayed] = useState(false);
+  const [played, setPlayed] = useState(0);
   const play = (run: () => void) => () => {
-    setPlayed(true);
+    setPlayed((n) => n + 1);
     run();
   };
 
@@ -70,7 +104,7 @@ export function SpeakerButtons({
           </SlayText>
         </SlayPressable>
       </View>
-      {played ? <VolumeHint /> : null}
+      <VolumeHint played={played} what={label} />
     </View>
   );
 }
@@ -78,6 +112,14 @@ export function SpeakerButtons({
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
   hint: { textAlign: "center" },
+  warning: {
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: withAlpha(colors.neonPink, 0.6),
+    backgroundColor: withAlpha(colors.neonPink, 0.12),
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16 },
   big: {
     width: 96,
