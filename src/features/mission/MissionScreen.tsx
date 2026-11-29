@@ -24,6 +24,7 @@ import { haptic } from "~/lib/haptics";
 import { supabase } from "~/lib/supabase";
 
 import { HowToPlayButton } from "./HowToPlayButton";
+import { TaskActionsHost, TaskActionsProvider } from "./TaskActions";
 import { TaskGoal } from "./TaskGoal";
 import { TaskRunner } from "./TaskRunner";
 
@@ -198,109 +199,115 @@ export function MissionScreen({
   const locationIcon = imageSource(location?.iconUrl);
 
   return (
-    <AppContainer>
-      <View style={styles.header}>
-        <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            <SlayPressable
-              accessibilityRole="button"
-              accessibilityLabel="Exit mission"
-              hitSlop={4}
-              onPress={handleExit}
-              style={styles.roundButton}
-            >
-              <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-                <Path d="M2 2l12 12M14 2L2 14" stroke={alpha.white70} strokeWidth={2} strokeLinecap="round" />
-              </Svg>
-            </SlayPressable>
-            {locationIcon ? <Image source={locationIcon} style={styles.locationIcon} accessible={false} /> : null}
-            {location ? (
-              <SlayText variant="label" color={alpha.white50} numberOfLines={1} style={styles.shrink}>
-                {location.name}
-              </SlayText>
-            ) : null}
-          </View>
-          <View style={styles.headerRight}>
-            <HowToPlayButton text={taskTypeInstructions(currentTask.taskType)} />
-            <SlayText variant="small" weight="700" color={alpha.white50}>
-              {currentIndex + 1}/{total}
-            </SlayText>
-          </View>
-        </View>
-        {review ? (
-          // A teacher must never mistake a review for a real run (WP-5.7).
-          <View style={styles.reviewBadge} accessibilityRole="text" accessibilityLabel="Review mode: nothing is saved">
-            <SlayText variant="label" weight="700" color={colors.cyan}>
-              Review · nothing is saved
-            </SlayText>
-          </View>
-        ) : null}
-        {!IMMERSIVE_TASK_TYPES.includes(currentTask.taskType) ? (
-          <ProgressBar
-            value={(currentIndex / Math.max(total, 1)) * 100}
-            variant="pink"
-            label="Progress"
-            labelRight={`${currentIndex}/${total}`}
-          />
-        ) : null}
-      </View>
-
-      {/*
-        The typing tasks (WP-3.5 AC1): on iOS the body shrinks by the keyboard's
-        height so the field and its Check button stay above it; Android's
-        default adjustResize window already does that, as on the auth screens.
-      */}
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.body}>
-        <ScrollView
-          style={styles.body}
-          contentContainerStyle={styles.bodyContent}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-        >
-          <View key={currentTask.id} style={styles.task}>
-            <TaskGoal
-              taskType={currentTask.taskType}
-              compact={IMMERSIVE_TASK_TYPES.includes(currentTask.taskType)}
-            />
-            <TaskRunner
-              taskType={currentTask.taskType}
-              content={currentTask.content}
-              actionLabel={actionLabel}
-              onComplete={handleTaskComplete}
-              onSkip={handleSkip}
-            />
-          </View>
-        </ScrollView>
-
-        {submit.isPending || error ? (
-          <View style={styles.footer}>
-            {submit.isPending ? (
-              <SlayText variant="body" color={alpha.white60}>
-                Saving your rewards…
-              </SlayText>
-            ) : (
-              <>
-                <SlayText variant="body" color={colors.neonPink} accessibilityRole="alert" style={styles.center}>
-                  {error}
+    <TaskActionsProvider>
+      <AppContainer>
+        <View style={styles.header}>
+          <View style={styles.headerRow}>
+            <View style={styles.headerLeft}>
+              <SlayPressable
+                accessibilityRole="button"
+                accessibilityLabel="Exit mission"
+                hitSlop={4}
+                onPress={handleExit}
+                style={styles.roundButton}
+              >
+                <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
+                  <Path d="M2 2l12 12M14 2L2 14" stroke={alpha.white70} strokeWidth={2} strokeLinecap="round" />
+                </Svg>
+              </SlayPressable>
+              {locationIcon ? <Image source={locationIcon} style={styles.locationIcon} accessible={false} /> : null}
+              {location ? (
+                <SlayText variant="label" color={alpha.white50} numberOfLines={1} style={styles.shrink}>
+                  {location.name}
                 </SlayText>
-                <SlayButton variant="pink" onPress={() => finishMission(earnedFraction())}>
-                  Try Again
-                </SlayButton>
-              </>
-            )}
-          </View>
-        ) : (
-          // Hidden once the run is over — there is no task left to skip.
-          <View style={styles.footer}>
-            <SlayPressable accessibilityRole="button" hitSlop={12} onPress={handleSkip}>
-              <SlayText variant="small" color={alpha.white50} style={styles.underline}>
-                Skip this task
+              ) : null}
+            </View>
+            <View style={styles.headerRight}>
+              <HowToPlayButton text={taskTypeInstructions(currentTask.taskType)} />
+              <SlayText variant="small" weight="700" color={alpha.white50}>
+                {currentIndex + 1}/{total}
               </SlayText>
-            </SlayPressable>
+            </View>
           </View>
-        )}
-      </KeyboardAvoidingView>
-    </AppContainer>
+          {review ? (
+            // A teacher must never mistake a review for a real run (WP-5.7).
+            <View style={styles.reviewBadge} accessibilityRole="text" accessibilityLabel="Review mode: nothing is saved">
+              <SlayText variant="label" weight="700" color={colors.cyan}>
+                Review · nothing is saved
+              </SlayText>
+            </View>
+          ) : null}
+          {!IMMERSIVE_TASK_TYPES.includes(currentTask.taskType) ? (
+            <ProgressBar
+              value={(currentIndex / Math.max(total, 1)) * 100}
+              variant="pink"
+              label="Progress"
+              labelRight={`${currentIndex}/${total}`}
+            />
+          ) : null}
+        </View>
+
+        {/*
+          The typing tasks (WP-3.5 AC1): on iOS the body shrinks by the keyboard's
+          height so the field and its Check button stay above it; Android's
+          default adjustResize window already does that, as on the auth screens.
+        */}
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.body}>
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={styles.bodyContent}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+          >
+            <View key={currentTask.id} style={styles.task}>
+              <TaskGoal
+                taskType={currentTask.taskType}
+                compact={IMMERSIVE_TASK_TYPES.includes(currentTask.taskType)}
+              />
+              <TaskRunner
+                taskType={currentTask.taskType}
+                content={currentTask.content}
+                actionLabel={actionLabel}
+                onComplete={handleTaskComplete}
+                onSkip={handleSkip}
+              />
+            </View>
+          </ScrollView>
+
+          {submit.isPending || error ? (
+            <View style={styles.footer}>
+              {submit.isPending ? (
+                <SlayText variant="body" color={alpha.white60}>
+                  Saving your rewards…
+                </SlayText>
+              ) : (
+                <>
+                  <SlayText variant="body" color={colors.neonPink} accessibilityRole="alert" style={styles.center}>
+                    {error}
+                  </SlayText>
+                  <SlayButton variant="pink" onPress={() => finishMission(earnedFraction())}>
+                    Try Again
+                  </SlayButton>
+                </>
+              )}
+            </View>
+          ) : (
+            // Pinned under the scroll view: the task's own buttons (`TaskActions`)
+            // stay on screen however long the task runs, so the way forward never
+            // needs finding by scrolling. Hidden once the run is over — there is
+            // no task left to skip.
+            <View style={styles.footer}>
+              <TaskActionsHost />
+              <SlayPressable accessibilityRole="button" hitSlop={12} onPress={handleSkip}>
+                <SlayText variant="small" color={alpha.white50} style={styles.underline}>
+                  Skip this task
+                </SlayText>
+              </SlayPressable>
+            </View>
+          )}
+        </KeyboardAvoidingView>
+      </AppContainer>
+    </TaskActionsProvider>
   );
 }
 
@@ -376,7 +383,10 @@ const styles = StyleSheet.create({
   footer: {
     alignItems: "center",
     gap: 12,
-    paddingVertical: 8,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: alpha.white10,
   },
   underline: {
     textDecorationLine: "underline",

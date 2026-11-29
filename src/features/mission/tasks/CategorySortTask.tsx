@@ -7,6 +7,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { ResultBanner } from "./Feedback";
 import { Chip, Tray } from "./ArrangeParts";
@@ -116,9 +117,11 @@ export function CategorySortTask({ content, onComplete, actionLabel }: TaskProps
         })}
       </View>
 
-      <SlayButton variant="green" size="lg" disabled={!won} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" disabled={!won} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

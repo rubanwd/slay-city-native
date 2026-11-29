@@ -17,6 +17,7 @@ import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 import { haptic } from "~/lib/haptics";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { useShake } from "./Feedback";
 
@@ -178,15 +179,17 @@ export function HangmanTask({ content, onComplete, actionLabel }: TaskProps<Hang
               {translation}
             </SlayText>
           ) : null}
-          {won ? (
-            <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
-              {actionLabel}
-            </SlayButton>
-          ) : (
-            <SlayButton variant="pink" size="lg" onPress={reset}>
-              Try Again
-            </SlayButton>
-          )}
+          <TaskActions>
+            {won ? (
+              <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
+                {actionLabel}
+              </SlayButton>
+            ) : (
+              <SlayButton variant="pink" size="lg" onPress={reset}>
+                Try Again
+              </SlayButton>
+            )}
+          </TaskActions>
         </View>
       ) : (
         <View style={styles.keyboard}>
