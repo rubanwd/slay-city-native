@@ -8,6 +8,7 @@ import { haptic } from "~/lib/haptics";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { useAppActive } from "~/hooks/useAppStateAwareInterval";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 
 /** One step of the playback: a tile lights for 450ms, then the next one 250ms later — upstream's timing. */
@@ -149,15 +150,17 @@ export function SimonSequenceTask({ content, onComplete, actionLabel }: TaskProp
         })}
       </View>
 
-      {phase === "wrong" ? (
-        <SlayButton variant="pink" size="md" onPress={retry}>
-          Watch again
-        </SlayButton>
-      ) : null}
+      <TaskActions>
+        {phase === "wrong" ? (
+          <SlayButton variant="pink" size="md" onPress={retry}>
+            Watch again
+          </SlayButton>
+        ) : null}
 
-      <SlayButton variant="green" size="lg" disabled={phase !== "done"} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+        <SlayButton variant="green" size="lg" disabled={phase !== "done"} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

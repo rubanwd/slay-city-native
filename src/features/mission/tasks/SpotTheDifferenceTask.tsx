@@ -7,6 +7,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { ResultBanner } from "./Feedback";
 import { TaskPrompt } from "./TaskText";
@@ -76,9 +77,11 @@ export function SpotTheDifferenceTask({ content, onComplete, actionLabel }: Task
 
       {found ? <ResultBanner ok>Found it! 🎉</ResultBanner> : null}
 
-      <SlayButton variant="green" size="lg" disabled={!found} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" disabled={!found} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

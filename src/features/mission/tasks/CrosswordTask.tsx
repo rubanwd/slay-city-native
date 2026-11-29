@@ -7,6 +7,7 @@ import { alpha, colors, fontFamilyByWeight, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { ResultBanner } from "./Feedback";
 import { NO_HELP_KEYBOARD } from "./AnswerInput";
@@ -220,22 +221,24 @@ export function CrosswordTask({ content, onComplete, actionLabel }: TaskProps<Cr
       {checked && !allCorrect ? <ResultBanner ok={false}>Not quite — check the red cells.</ResultBanner> : null}
       {allCorrect ? <ResultBanner ok>Crossword complete! 🎉</ResultBanner> : null}
 
-      {allCorrect ? (
-        <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
-          {actionLabel}
-        </SlayButton>
-      ) : (
-        <SlayButton
-          variant="pink"
-          size="lg"
-          onPress={() => {
-            haptic(allCorrect ? "correct" : "wrong");
-            setChecked(true);
-          }}
-        >
-          Check
-        </SlayButton>
-      )}
+      <TaskActions>
+        {allCorrect ? (
+          <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
+            {actionLabel}
+          </SlayButton>
+        ) : (
+          <SlayButton
+            variant="pink"
+            size="lg"
+            onPress={() => {
+              haptic(allCorrect ? "correct" : "wrong");
+              setChecked(true);
+            }}
+          >
+            Check
+          </SlayButton>
+        )}
+      </TaskActions>
     </View>
   );
 }

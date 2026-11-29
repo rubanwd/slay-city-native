@@ -10,6 +10,7 @@ import { SlayButton, SlayImage, SlayPressable, SlayText } from "~/components/ui"
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 import { imageSource } from "~/lib/imageSource";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 
 /** A whole flip, edge-on at the midpoint — upstream's two 260ms half-turns. */
@@ -124,9 +125,11 @@ export function FlashcardsTask({ content, onComplete, actionLabel }: TaskProps<F
         </Animated.View>
       </SlayPressable>
 
-      <SlayButton variant="green" size="lg" onPress={advance}>
-        {isLast ? actionLabel : "Next card"}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" onPress={advance}>
+          {isLast ? actionLabel : "Next card"}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

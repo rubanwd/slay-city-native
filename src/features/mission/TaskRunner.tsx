@@ -4,6 +4,7 @@ import { alpha } from "@slay/tokens";
 
 import { SlayButton, SlayText } from "~/components/ui";
 
+import { TaskActions } from "./TaskActions";
 import type { TaskRunnerProps } from "./taskContract";
 import { TASKS } from "./taskRegistry";
 
@@ -35,9 +36,11 @@ function UnsupportedTask({ onContinue, actionLabel }: { onContinue: () => void; 
       <SlayText variant="body" color={alpha.white60} style={styles.center}>
         This task type isn&apos;t available yet — skip ahead.
       </SlayText>
-      <SlayButton variant="green" size="lg" onPress={() => onContinue()} style={styles.full}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" onPress={() => onContinue()} style={styles.full}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

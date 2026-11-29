@@ -7,6 +7,7 @@ import { alpha, colors, radii } from "@slay/tokens";
 import { SlayButton, SlayCard, SlayText } from "~/components/ui";
 import { imageSource } from "~/lib/imageSource";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 
 /**
@@ -41,9 +42,11 @@ export function VocabularyTask({ content, onComplete, actionLabel }: TaskProps<V
         ) : null}
       </SlayCard>
 
-      <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

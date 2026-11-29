@@ -5,6 +5,7 @@ import { shuffle, type SizeOrderContent } from "@slay/core";
 
 import { SlayButton } from "~/components/ui";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { Chip, ChipRow, ClearButton, Tray, TrayPlaceholder, Verdict } from "./ArrangeParts";
 import { TaskPrompt } from "./TaskText";
@@ -64,9 +65,11 @@ export function SizeOrderTask({ content, onComplete, actionLabel }: TaskProps<Si
       {placed.length > 0 && !solved ? <ClearButton onPress={() => setPlaced([])} /> : null}
       {solved ? <Verdict ok>Perfect order! 🎉</Verdict> : null}
 
-      <SlayButton variant="green" size="lg" disabled={!solved} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" disabled={!solved} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

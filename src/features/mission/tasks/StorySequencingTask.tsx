@@ -8,6 +8,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { imageSource } from "~/lib/imageSource";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { Verdict } from "./ArrangeParts";
 
@@ -102,15 +103,17 @@ export function StorySequencingTask({ content, onComplete, actionLabel }: TaskPr
 
       {checked ? <Verdict ok={isCorrect}>{isCorrect ? "Perfect order! 🎉" : "Not yet — keep rearranging."}</Verdict> : null}
 
-      {isCorrect ? (
-        <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
-          {actionLabel}
-        </SlayButton>
-      ) : (
-        <SlayButton variant="pink" size="lg" onPress={() => setChecked(true)}>
-          Check Order
-        </SlayButton>
-      )}
+      <TaskActions>
+        {isCorrect ? (
+          <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
+            {actionLabel}
+          </SlayButton>
+        ) : (
+          <SlayButton variant="pink" size="lg" onPress={() => setChecked(true)}>
+            Check Order
+          </SlayButton>
+        )}
+      </TaskActions>
     </View>
   );
 }

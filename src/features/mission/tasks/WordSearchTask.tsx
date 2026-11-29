@@ -7,6 +7,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { ResultBanner } from "./Feedback";
 
@@ -215,9 +216,11 @@ export function WordSearchTask({ content, onComplete, actionLabel }: TaskProps<W
         </SlayText>
       )}
 
-      <SlayButton variant="green" size="lg" onPress={() => onComplete(rewardFraction)}>
-        {won ? actionLabel : `${actionLabel} (${found.size}/${total})`}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" onPress={() => onComplete(rewardFraction)}>
+          {won ? actionLabel : `${actionLabel} (${found.size}/${total})`}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

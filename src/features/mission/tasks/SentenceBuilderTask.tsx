@@ -6,6 +6,7 @@ import { alpha } from "@slay/tokens";
 
 import { SlayButton, SlayText } from "~/components/ui";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { Chip, ChipRow, ClearButton, Tray, TrayPlaceholder, Verdict } from "./ArrangeParts";
 
@@ -73,9 +74,11 @@ export function SentenceBuilderTask({ content, onComplete, actionLabel }: TaskPr
       {placed.length > 0 && !solved ? <ClearButton onPress={() => setPlaced([])} /> : null}
       {solved ? <Verdict ok>Great sentence! 🎉</Verdict> : null}
 
-      <SlayButton variant="green" size="lg" disabled={!solved} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" disabled={!solved} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

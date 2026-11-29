@@ -11,6 +11,7 @@ import { haptic } from "~/lib/haptics";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 import { imageSource } from "~/lib/imageSource";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { ResultBanner } from "./Feedback";
 
@@ -125,9 +126,11 @@ export function MemoryCardsTask({ content, onComplete, actionLabel }: TaskProps<
 
       {won ? <ResultBanner ok>Every pair found! 🎉</ResultBanner> : null}
 
-      <SlayButton variant="green" size="lg" disabled={!won} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" disabled={!won} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

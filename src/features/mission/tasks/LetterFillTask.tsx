@@ -6,6 +6,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayText } from "~/components/ui";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { Chip, ChipRow, ClearButton, Verdict } from "./ArrangeParts";
 
@@ -88,9 +89,11 @@ export function LetterFillTask({ content, onComplete, actionLabel }: TaskProps<L
       ) : null}
       {solved && !isCorrect ? <ClearButton onPress={() => setPlaced([])} /> : null}
 
-      <SlayButton variant="green" size="lg" disabled={!isCorrect} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" disabled={!isCorrect} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }
