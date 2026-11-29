@@ -12,6 +12,7 @@ import type { TaskProps } from "../taskContract";
 import { ResultBanner } from "./Feedback";
 import { useSpokenWord } from "../useSpokenWord";
 import { AnswerInput } from "./AnswerInput";
+import { VolumeHint } from "./SpeakerButtons";
 
 /**
  * Port of upstream's `SpellingBeeTask`: hear the word — the authored clip, or
@@ -23,7 +24,12 @@ import { AnswerInput } from "./AnswerInput";
  */
 export function SpellingBeeTask({ content, onComplete, actionLabel }: TaskProps<SpellingBeeContent>) {
   const { word, audioUrl, translation, prompt } = content;
-  const play = useSpokenWord(word, audioUrl);
+  const speak = useSpokenWord(word, audioUrl);
+  const [played, setPlayed] = useState(false);
+  const play = () => {
+    setPlayed(true);
+    speak();
+  };
   const [typed, setTyped] = useState("");
   const [checked, setChecked] = useState(false);
 
@@ -62,6 +68,7 @@ export function SpellingBeeTask({ content, onComplete, actionLabel }: TaskProps<
         <SlayText variant="small" color={alpha.white50} style={styles.center}>
           Tap to hear it again
         </SlayText>
+        {played ? <VolumeHint /> : null}
       </View>
 
       <AnswerInput
