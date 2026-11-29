@@ -13,6 +13,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { useSpeaker } from "../useSpeaker";
 import { PopIn, ResultBanner } from "./Feedback";
@@ -95,9 +96,11 @@ export function RolePlayTask({ content, onComplete, actionLabel }: TaskProps<Rol
         <ResultBanner ok>{state.misses === 0 ? "Perfect conversation! ⭐" : "Conversation complete! 🎉"}</ResultBanner>
       )}
 
-      <SlayButton variant="green" size="lg" disabled={!over} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        <SlayButton variant="green" size="lg" disabled={!over} onPress={() => onComplete()}>
+          {actionLabel}
+        </SlayButton>
+      </TaskActions>
     </View>
   );
 }

@@ -12,6 +12,7 @@ import { alpha, colors, radii } from "@slay/tokens";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 
+import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
 import { useSpeaker } from "../useSpeaker";
 import { AnswerInput } from "./AnswerInput";
@@ -137,9 +138,6 @@ export function ErrorDetectiveTask({ content, onComplete, actionLabel }: TaskPro
               Not quite — try another word.
             </SlayText>
           ) : null}
-          <SlayButton variant="pink" size="lg" disabled={typed.trim() === ""} onPress={() => tryFix(typed)}>
-            Check
-          </SlayButton>
         </View>
       ) : null}
 
@@ -169,9 +167,17 @@ export function ErrorDetectiveTask({ content, onComplete, actionLabel }: TaskPro
         </View>
       ) : null}
 
-      <SlayButton variant="green" size="lg" disabled={phase !== "done"} onPress={() => onComplete()}>
-        {actionLabel}
-      </SlayButton>
+      <TaskActions>
+        {phase === "fix" && !hasOptions ? (
+          <SlayButton variant="pink" size="lg" disabled={typed.trim() === ""} onPress={() => tryFix(typed)}>
+            Check
+          </SlayButton>
+        ) : (
+          <SlayButton variant="green" size="lg" disabled={phase !== "done"} onPress={() => onComplete()}>
+            {actionLabel}
+          </SlayButton>
+        )}
+      </TaskActions>
     </View>
   );
 }
