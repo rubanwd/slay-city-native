@@ -45,4 +45,5 @@ export const TASK_GOAL_ICONS: Record<MissionTaskType, string> = {
   listen_catch: "🎧",
   error_detective: "🕵️",
   role_play: "🎭",
+  word_match: "🧩",
 };

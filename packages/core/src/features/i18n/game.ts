@@ -276,6 +276,18 @@ export interface GameMessages {
     wordSearchSuccess: string;
     wordSearchProgress: (actionLabel: string, found: number, total: number) => string;
     remove: (what: string) => string;
+
+    wordMatchCollect: string;
+    wordMatchMoves: string;
+    wordMatchHearWord: string;
+    wordMatchBoard: string;
+    wordMatchBoardHint: string;
+    wordMatchCombo: (streak: number) => string;
+    wordMatchShuffle: string;
+    wordMatchWon: string;
+    wordMatchOutOfMoves: string;
+    wordMatchKeepGoing: string;
+    wordMatchExtraMoves: (moves: number) => string;
   };
 
   wardrobe: {

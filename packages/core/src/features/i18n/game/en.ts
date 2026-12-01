@@ -131,6 +131,7 @@ export const enGame: GameMessages = {
       listen_catch: "Listen and build it",
       error_detective: "Find the mistake",
       role_play: "Have a conversation",
+      word_match: "Match three and collect the words",
     },
 
     instructions: {
@@ -173,6 +174,8 @@ export const enGame: GameMessages = {
       error_detective: "One word in the sentence is wrong. Tap it, then pick or type the right word.",
       role_play:
         "Read what the character says — tap their bubble to hear it — then tap your reply. Keep the conversation going to the end.",
+      word_match:
+        "Swap two neighbouring tiles to line up three or more of the same word. Collect the words in your goals before the moves run out. Line up four or five for a power tile!",
     },
 
     correct: "Correct! 🎉",
@@ -308,6 +311,18 @@ export const enGame: GameMessages = {
     wordSearchSuccess: "Every word found! 🎉",
     wordSearchProgress: (actionLabel, found, total) => `${actionLabel} (${found}/${total})`,
     remove: (what) => `Remove ${what}`,
+
+    wordMatchCollect: "COLLECT",
+    wordMatchMoves: "MOVES",
+    wordMatchHearWord: "Hear the word",
+    wordMatchBoard: "Word Match board",
+    wordMatchBoardHint: "Swipe a tile towards a neighbour to swap them, or tap two neighbouring tiles.",
+    wordMatchCombo: (streak) => `Combo ×${streak}!`,
+    wordMatchShuffle: "Shuffle!",
+    wordMatchWon: "Level complete! 🎉",
+    wordMatchOutOfMoves: "Out of moves!",
+    wordMatchKeepGoing: "So close — keep going?",
+    wordMatchExtraMoves: (moves) => `+${moves} moves`,
   },
 
   wardrobe: {

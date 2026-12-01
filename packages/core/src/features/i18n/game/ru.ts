@@ -133,6 +133,7 @@ export const ruGame: GameMessages = {
       listen_catch: "Слушай и собери",
       error_detective: "Найди ошибку",
       role_play: "Поговори",
+      word_match: "Собирай тройки и слова",
     },
 
     instructions: {
@@ -175,6 +176,8 @@ export const ruGame: GameMessages = {
       error_detective: "Одно слово в предложении неверное. Нажми его, затем выбери или впиши правильное.",
       role_play:
         "Прочитай, что говорит персонаж — нажми его пузырь, чтобы услышать, — и нажми свой ответ. Веди разговор до конца.",
+      word_match:
+        "Меняй местами две соседние плитки, чтобы выстроить три или больше одинаковых слов. Собери слова из своих целей, пока не кончились ходы. Выстрой четыре или пять — получишь плитку-бонус!",
     },
 
     correct: "Правильно! 🎉",
@@ -310,6 +313,18 @@ export const ruGame: GameMessages = {
     wordSearchSuccess: "Все слова найдены! 🎉",
     wordSearchProgress: (actionLabel, found, total) => `${actionLabel} (${found}/${total})`,
     remove: (what) => `Убрать ${what}`,
+
+    wordMatchCollect: "СОБРАТЬ",
+    wordMatchMoves: "ХОДЫ",
+    wordMatchHearWord: "Услышать слово",
+    wordMatchBoard: "Поле Word Match",
+    wordMatchBoardHint: "Проведи плитку к соседней, чтобы поменять их местами, или нажми две соседние плитки.",
+    wordMatchCombo: (streak) => `Комбо ×${streak}!`,
+    wordMatchShuffle: "Перемешано!",
+    wordMatchWon: "Уровень пройден! 🎉",
+    wordMatchOutOfMoves: "Ходы закончились!",
+    wordMatchKeepGoing: "Совсем чуть-чуть — продолжим?",
+    wordMatchExtraMoves: (moves) => `+${moves} ${pluralSlavic(moves, "ход", "хода", "ходов")}`,
   },
 
   wardrobe: {

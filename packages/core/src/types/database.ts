@@ -1609,6 +1609,7 @@ export type Database = {
         | "listen_catch"
         | "error_detective"
         | "role_play"
+        | "word_match"
       user_role: "student" | "parent" | "admin" | "teacher"
     }
     CompositeTypes: {
@@ -1780,6 +1781,7 @@ export const Constants = {
         "listen_catch",
         "error_detective",
         "role_play",
+        "word_match",
       ],
       user_role: ["student", "parent", "admin", "teacher"],
     },

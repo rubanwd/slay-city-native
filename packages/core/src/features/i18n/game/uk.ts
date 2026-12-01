@@ -133,6 +133,7 @@ export const ukGame: GameMessages = {
       listen_catch: "Слухай і склади",
       error_detective: "Знайди помилку",
       role_play: "Поспілкуйся",
+      word_match: "Збирай трійки та слова",
     },
 
     instructions: {
@@ -175,6 +176,8 @@ export const ukGame: GameMessages = {
       error_detective: "Одне слово в реченні хибне. Натисни його, а тоді обери або впиши правильне.",
       role_play:
         "Прочитай, що каже персонаж — натисни його бульбашку, щоб почути, — і натисни свою відповідь. Веди розмову до кінця.",
+      word_match:
+        "Міняй місцями дві сусідні плитки, щоб вишикувати три або більше однакових слів. Збери слова зі своїх цілей, поки не скінчилися ходи. Вишикуй чотири або п’ять — отримаєш плитку-бонус!",
     },
 
     correct: "Правильно! 🎉",
@@ -310,6 +313,18 @@ export const ukGame: GameMessages = {
     wordSearchSuccess: "Усі слова знайдено! 🎉",
     wordSearchProgress: (actionLabel, found, total) => `${actionLabel} (${found}/${total})`,
     remove: (what) => `Прибрати ${what}`,
+
+    wordMatchCollect: "ЗІБРАТИ",
+    wordMatchMoves: "ХОДИ",
+    wordMatchHearWord: "Почути слово",
+    wordMatchBoard: "Поле Word Match",
+    wordMatchBoardHint: "Проведи плитку до сусідньої, щоб поміняти їх місцями, або натисни дві сусідні плитки.",
+    wordMatchCombo: (streak) => `Комбо ×${streak}!`,
+    wordMatchShuffle: "Перемішано!",
+    wordMatchWon: "Рівень пройдено! 🎉",
+    wordMatchOutOfMoves: "Ходи скінчилися!",
+    wordMatchKeepGoing: "Зовсім трохи — продовжимо?",
+    wordMatchExtraMoves: (moves) => `+${moves} ${pluralSlavic(moves, "хід", "ходи", "ходів")}`,
   },
 
   wardrobe: {
