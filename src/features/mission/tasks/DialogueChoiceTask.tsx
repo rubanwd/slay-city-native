@@ -4,20 +4,22 @@ import type { DialogueChoiceContent } from "@slay/core";
 import { alpha, radii } from "@slay/tokens";
 
 import { SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 import type { TaskProps } from "../taskContract";
 import { ChoiceTask } from "./ChoiceTask";
 
 /** Port of upstream's `DialogueChoiceTask`: someone speaks; pick the best reply. */
 export function DialogueChoiceTask({ content, onComplete, actionLabel }: TaskProps<DialogueChoiceContent>) {
+  const t = useGameMessages().task;
   const { prompt, speaker, options, correctIndex, translation } = content;
   return (
     <ChoiceTask
       layout="replies"
       options={options}
       correctIndex={correctIndex}
-      successText="Great reply! 🎉"
-      failText="Not quite — the best reply is highlighted."
+      successText={t.dialogueSuccess}
+      failText={t.dialogueFail}
       footnote={translation}
       onComplete={onComplete}
       actionLabel={actionLabel}

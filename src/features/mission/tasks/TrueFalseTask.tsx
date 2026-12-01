@@ -8,6 +8,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 import { imageSource } from "~/lib/imageSource";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -20,6 +21,7 @@ import { TaskPrompt } from "./TaskText";
  * so it does not use the shared `ChoiceTask`.
  */
 export function TrueFalseTask({ content, onComplete, actionLabel }: TaskProps<TrueFalseContent>) {
+  const t = useGameMessages().task;
   const { statement, isTrue, imageUrl } = content;
   const [answer, setAnswer] = useState<boolean | null>(null);
   const answered = answer !== null;
@@ -66,7 +68,7 @@ export function TrueFalseTask({ content, onComplete, actionLabel }: TaskProps<Tr
               style={[styles.choice, box]}
             >
               <SlayText variant="h3" weight="900" color={text}>
-                {value ? "True" : "False"}
+                {value ? t.trueLabel : t.falseLabel}
               </SlayText>
             </SlayPressable>
           );
@@ -75,7 +77,7 @@ export function TrueFalseTask({ content, onComplete, actionLabel }: TaskProps<Tr
 
       {answered ? (
         <ResultBanner ok={isCorrect}>
-          {isCorrect ? "Correct! 🎉" : `Actually, that's ${isTrue ? "true" : "false"}.`}
+          {isCorrect ? t.correct : t.trueFalseFail(isTrue)}
         </ResultBanner>
       ) : null}
 

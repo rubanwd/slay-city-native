@@ -7,6 +7,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayText } from "~/components/ui";
 import { imageSource } from "~/lib/imageSource";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -19,6 +20,7 @@ import { Chip, ChipRow, ClearButton, Tray, Verdict } from "./ArrangeParts";
  * `@slay/core`.
  */
 export function WordScrambleTask({ content, onComplete, actionLabel }: TaskProps<WordScrambleContent>) {
+  const t = useGameMessages().task;
   const { word, translation, hint, imageUrl } = content;
   const { letters, groupSizes } = useMemo(() => scrambleWord(word), [word]);
   const tiles = useMemo(() => {
@@ -69,7 +71,7 @@ export function WordScrambleTask({ content, onComplete, actionLabel }: TaskProps
                   label={char(id)}
                   state={solved ? "solved" : "placed"}
                   disabled={solved}
-                  accessibilityLabel={`Remove ${char(id)}`}
+                  accessibilityLabel={t.wordScrambleRemove(char(id))}
                   onPress={() => setPlaced((prev) => prev.filter((_, i) => i !== slot))}
                 />
               );
@@ -88,7 +90,7 @@ export function WordScrambleTask({ content, onComplete, actionLabel }: TaskProps
               label={tile.char}
               state={used ? "used" : "pool"}
               disabled={used || solved}
-              accessibilityLabel={`Place ${tile.char}`}
+              accessibilityLabel={t.wordScramblePlace(tile.char)}
               onPress={() => setPlaced((prev) => [...prev, tile.id])}
             />
           );
@@ -96,7 +98,7 @@ export function WordScrambleTask({ content, onComplete, actionLabel }: TaskProps
       </ChipRow>
 
       {placed.length > 0 && !solved ? <ClearButton onPress={() => setPlaced([])} /> : null}
-      {solved ? <Verdict ok>Perfect! 🎉</Verdict> : null}
+      {solved ? <Verdict ok>{t.wordScrambleSuccess}</Verdict> : null}
 
       <TaskActions>
         <SlayButton variant="green" size="lg" disabled={!solved} onPress={() => onComplete()}>

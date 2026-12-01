@@ -9,6 +9,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { AppContainer } from "~/components/layout";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { imageSource } from "~/lib/imageSource";
+import { useGameMessages } from "~/lib/locale";
 
 import { GrammarCard, WordCard } from "./StudyCards";
 import { StudyFlow } from "./StudyFlow";
@@ -38,10 +39,11 @@ function TopicNoteCard({ note }: { note: HomeworkTopicNote }) {
 
 /** One learning-module card on the topic: vocabulary or grammar. */
 function ModuleCard({ title, subtitle, passed, onPress }: { title: string; subtitle: string; passed: boolean; onPress: () => void }) {
+  const t = useGameMessages().homework;
   return (
     <SlayPressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${subtitle}${passed ? ", passed" : ""}`}
+      accessibilityLabel={t.moduleCardLabel(title, subtitle, passed)}
       onPress={onPress}
       style={({ pressed }) => [styles.module, pressed && styles.modulePressed]}
     >
@@ -53,14 +55,12 @@ function ModuleCard({ title, subtitle, passed, onPress }: { title: string; subti
       </View>
       <View style={[styles.pill, passed ? styles.pillPassed : styles.pillStart]}>
         <SlayText variant="label" weight="700" color={passed ? colors.limeGreen : colors.cyan}>
-          {passed ? "Passed ✓" : "Start"}
+          {passed ? t.passed : t.start}
         </SlayText>
       </View>
     </SlayPressable>
   );
 }
-
-const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? "" : "s"} + test`;
 
 /**
  * Port of upstream's `HomeworkTopicScreen.tsx`: one homework topic — the
@@ -69,6 +69,7 @@ const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ?
  * thread. Homework grants no coins; a first pass of a module grants XP.
  */
 export function HomeworkTopicScreen({ topic, note, currentUserId, messages, vocab, grammar }: HomeworkTopicData) {
+  const t = useGameMessages().homework;
   const router = useRouter();
   const [mode, setMode] = useState<"intro" | "vocab" | "grammar">("intro");
   const back = () => router.navigate("/homework");
@@ -111,7 +112,7 @@ export function HomeworkTopicScreen({ topic, note, currentUserId, messages, voca
           <View style={styles.header}>
             <SlayPressable accessibilityRole="button" onPress={back} hitSlop={8} style={styles.back}>
               <SlayText variant="small" color={alpha.white50}>
-                ← Homework
+                {t.backLink}
               </SlayText>
             </SlayPressable>
             <SlayText variant="h2" weight="900" accessibilityRole="header">
@@ -128,16 +129,16 @@ export function HomeworkTopicScreen({ topic, note, currentUserId, messages, voca
 
           {vocab ? (
             <ModuleCard
-              title="Learn the Words"
-              subtitle={plural(vocab.words.length, "word")}
+              title={t.learnWords}
+              subtitle={t.wordsPlusTest(vocab.words.length)}
               passed={vocab.passed}
               onPress={() => setMode("vocab")}
             />
           ) : null}
           {grammar ? (
             <ModuleCard
-              title="Learn the Grammar"
-              subtitle={plural(grammar.points.length, "rule")}
+              title={t.learnGrammar}
+              subtitle={t.rulesPlusTest(grammar.points.length)}
               passed={grammar.passed}
               onPress={() => setMode("grammar")}
             />
@@ -145,20 +146,20 @@ export function HomeworkTopicScreen({ topic, note, currentUserId, messages, voca
           {!vocab && !grammar ? (
             <View style={[styles.card, styles.emptyCard]}>
               <SlayText variant="small" color={alpha.white60} style={styles.center}>
-                This topic has nothing to study yet.
+                {t.nothingToStudy}
               </SlayText>
               <SlayButton variant="ghost" size="sm" onPress={back}>
-                Back to Homework
+                {t.backToHomework}
               </SlayButton>
             </View>
           ) : null}
 
           <View style={styles.qa}>
             <SlayText variant="label" color={alpha.white50} accessibilityRole="header">
-              Q&amp;A
+              {t.qaTitle}
             </SlayText>
             <SlayText variant="small" color={alpha.white50}>
-              Ask your teacher or leave a note — everyone in your group can see it.
+              {t.qaHint}
             </SlayText>
             <TopicChat topicId={topic.id} currentUserId={currentUserId} initialMessages={messages} />
           </View>

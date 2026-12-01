@@ -12,6 +12,7 @@ import { alpha, colors } from "@slay/tokens";
 
 import { SlayButton, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -27,6 +28,7 @@ import { SpeakerButtons } from "./SpeakerButtons";
  * as a hint. What counts as solved is `isListenCatchSolved` from `@slay/core`.
  */
 export function ListenCatchTask({ content, onComplete, actionLabel }: TaskProps<ListenCatchContent>) {
+  const t = useGameMessages().task;
   const { prompt, sentence, words, audioUrl, translation } = content;
   const tiles = useMemo(() => listenCatchTiles(content), [content]);
   const say = useSpeaker();
@@ -61,18 +63,18 @@ export function ListenCatchTask({ content, onComplete, actionLabel }: TaskProps<
       </SlayText>
 
       <SpeakerButtons
-        label="the sentence"
+        label={t.theSentence}
         onPlay={() => say(sentence, { audioUrl, onError: () => setSilent(true) })}
         onPlaySlow={() => say(sentence, { audioUrl, slow: true, onError: () => setSilent(true) })}
       />
 
       {silent && !solved ? (
         <SlayText variant="small" color={alpha.white60} style={styles.center}>
-          {`🔇 This phone can't play the sentence — read it instead: “${sentence}”`}
+          {t.listenCatchSilent(sentence)}
         </SlayText>
       ) : solved || misses >= LISTEN_CATCH_HINT_AFTER ? (
         <SlayText variant="small" color={solved ? colors.limeGreen : alpha.white60} style={styles.center}>
-          {solved ? sentence : `Hint: “${sentence}”`}
+          {solved ? sentence : t.listenCatchHint(sentence)}
         </SlayText>
       ) : null}
 
@@ -81,10 +83,10 @@ export function ListenCatchTask({ content, onComplete, actionLabel }: TaskProps<
           {placed.length === 0 ? (
             wrong ? (
               <SlayText variant="body" color={colors.neonPink}>
-                Not quite — listen again!
+                {t.listenCatchFail}
               </SlayText>
             ) : (
-              <TrayPlaceholder>Tap the words you hear…</TrayPlaceholder>
+              <TrayPlaceholder>{t.listenCatchEmpty}</TrayPlaceholder>
             )
           ) : (
             placed.map((id, index) => (
@@ -93,7 +95,7 @@ export function ListenCatchTask({ content, onComplete, actionLabel }: TaskProps<
                 label={text(id)}
                 state={solved ? "solved" : "placed"}
                 disabled={solved}
-                accessibilityLabel={`Remove ${text(id)}`}
+                accessibilityLabel={t.remove(text(id))}
                 onPress={() => setPlaced((prev) => prev.filter((_, i) => i !== index))}
               />
             ))
@@ -118,7 +120,7 @@ export function ListenCatchTask({ content, onComplete, actionLabel }: TaskProps<
 
       {solved ? (
         <View style={styles.done}>
-          <Verdict ok>{misses === 0 ? "Perfect listening! 🎧" : "You caught it! 🎉"}</Verdict>
+          <Verdict ok>{misses === 0 ? t.listenCatchSuccess : t.listenCatchSuccessAlt}</Verdict>
           {translation ? (
             <SlayText variant="small" color={alpha.white50} style={styles.center}>
               {translation}

@@ -8,7 +8,6 @@ import Svg, { Path } from "react-native-svg";
 import {
   missionRewardFraction,
   taskRewardFraction,
-  taskTypeInstructions,
   type MissionTaskType,
   type MissionTaskViewModel,
   type MissionViewModel,
@@ -21,6 +20,7 @@ import { ProgressBar, SlayButton, SlayPressable, SlayText } from "~/components/u
 import { imageSource } from "~/lib/imageSource";
 import { collectImageUris } from "~/lib/imageUrls";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 import { supabase } from "~/lib/supabase";
 
 import { HowToPlayButton } from "./HowToPlayButton";
@@ -49,10 +49,10 @@ export interface MissionScreenProps {
   nextMission?: { title: string; href: Href } | null;
 }
 
-function confirm(message: string, action: string): Promise<boolean> {
+function confirm(cancel: string, message: string, action: string): Promise<boolean> {
   return new Promise((resolve) => {
     Alert.alert(message, undefined, [
-      { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+      { text: cancel, style: "cancel", onPress: () => resolve(false) },
       { text: action, style: "destructive", onPress: () => resolve(true) },
     ]);
   });
@@ -75,6 +75,9 @@ export function MissionScreen({
 }: MissionScreenProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  // Every word the mission frame says — the task's own content stays English.
+  const messages = useGameMessages();
+  const t = messages.mission;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [reviewFinished, setReviewFinished] = useState(false);
 
@@ -147,7 +150,7 @@ export function MissionScreen({
    * completed; the skipped task pays nothing.
    */
   const handleSkip = async () => {
-    if (await confirm("Skip this task? You'll move on, but you won't earn anything for it.", "Skip")) {
+    if (await confirm(messages.common.cancel, t.skipConfirm, t.skipAction)) {
       skippedCountRef.current += 1;
       advance();
     }
@@ -155,7 +158,7 @@ export function MissionScreen({
 
   const handleExit = async () => {
     // A review records nothing, so there is nothing to warn about losing.
-    if (review || (await confirm("Leave this mission? Your progress on this task will be lost.", "Leave"))) {
+    if (review || (await confirm(messages.common.cancel, t.leaveConfirm, t.leaveAction))) {
       router.replace(exitHref);
     }
   };
@@ -175,27 +178,25 @@ export function MissionScreen({
             {mission.title}
           </SlayText>
           <SlayText variant="body" color={alpha.white60} style={styles.center}>
-            {total === 0
-              ? "This mission has no tasks yet."
-              : "That's every task in this mission. Reviews aren't recorded — no progress, XP or coins were given."}
+            {total === 0 ? t.noTasks : t.reviewOver}
           </SlayText>
           {reviewFinished && nextMission ? (
-            <SlayButton onPress={() => router.replace(nextMission.href)}>Next: {nextMission.title}</SlayButton>
+            <SlayButton onPress={() => router.replace(nextMission.href)}>{t.nextMission(nextMission.title)}</SlayButton>
           ) : null}
           {reviewFinished ? (
             <SlayButton variant="ghost" onPress={restart}>
-              Play Again
+              {t.playAgain}
             </SlayButton>
           ) : null}
           <SlayButton variant="ghost" onPress={() => router.replace(exitHref)}>
-            {review ? "Back" : "Back to Map"}
+            {review ? t.back : t.backToMap}
           </SlayButton>
         </Section>
       </AppContainer>
     );
   }
 
-  const actionLabel = isLastTask ? (review ? "Finish Review" : "Finish Mission") : "Next";
+  const actionLabel = isLastTask ? (review ? t.finishReview : t.finish) : t.next;
   const locationIcon = imageSource(location?.iconUrl);
 
   return (
@@ -206,7 +207,7 @@ export function MissionScreen({
             <View style={styles.headerLeft}>
               <SlayPressable
                 accessibilityRole="button"
-                accessibilityLabel="Exit mission"
+                accessibilityLabel={t.exit}
                 hitSlop={4}
                 onPress={handleExit}
                 style={styles.roundButton}
@@ -223,7 +224,7 @@ export function MissionScreen({
               ) : null}
             </View>
             <View style={styles.headerRight}>
-              <HowToPlayButton text={taskTypeInstructions(currentTask.taskType)} />
+              <HowToPlayButton text={messages.task.instructions[currentTask.taskType]} />
               <SlayText variant="small" weight="700" color={alpha.white50}>
                 {currentIndex + 1}/{total}
               </SlayText>
@@ -231,9 +232,9 @@ export function MissionScreen({
           </View>
           {review ? (
             // A teacher must never mistake a review for a real run (WP-5.7).
-            <View style={styles.reviewBadge} accessibilityRole="text" accessibilityLabel="Review mode: nothing is saved">
+            <View style={styles.reviewBadge} accessibilityRole="text" accessibilityLabel={t.reviewBadgeLabel}>
               <SlayText variant="label" weight="700" color={colors.cyan}>
-                Review · nothing is saved
+                {t.reviewBadge}
               </SlayText>
             </View>
           ) : null}
@@ -241,7 +242,7 @@ export function MissionScreen({
             <ProgressBar
               value={(currentIndex / Math.max(total, 1)) * 100}
               variant="pink"
-              label="Progress"
+              label={t.progress}
               labelRight={`${currentIndex}/${total}`}
             />
           ) : null}
@@ -278,7 +279,7 @@ export function MissionScreen({
             <View style={styles.footer}>
               {submit.isPending ? (
                 <SlayText variant="body" color={alpha.white60}>
-                  Saving your rewards…
+                  {t.saving}
                 </SlayText>
               ) : (
                 <>
@@ -286,7 +287,7 @@ export function MissionScreen({
                     {error}
                   </SlayText>
                   <SlayButton variant="pink" onPress={() => finishMission(earnedFraction())}>
-                    Try Again
+                    {messages.common.retry}
                   </SlayButton>
                 </>
               )}
@@ -300,7 +301,7 @@ export function MissionScreen({
               <TaskActionsHost />
               <SlayPressable accessibilityRole="button" hitSlop={12} onPress={handleSkip}>
                 <SlayText variant="small" color={alpha.white50} style={styles.underline}>
-                  Skip this task
+                  {t.skipTask}
                 </SlayText>
               </SlayPressable>
             </View>

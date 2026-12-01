@@ -6,6 +6,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -21,6 +22,7 @@ const WRONG_FLASH_MS = 450;
  * back to the tray.
  */
 export function CategorySortTask({ content, onComplete, actionLabel }: TaskProps<CategorySortContent>) {
+  const t = useGameMessages().task;
   const { prompt, categories, items } = content;
   const allItems = useMemo(
     () => shuffle(items.map((it, id) => ({ id, text: it.text, categoryIndex: it.categoryIndex }))),
@@ -63,7 +65,7 @@ export function CategorySortTask({ content, onComplete, actionLabel }: TaskProps
       <Tray>
         {won ? (
           <View style={styles.wonBanner}>
-            <ResultBanner ok>All sorted! 🎉</ResultBanner>
+            <ResultBanner ok>{t.categorySortSuccess}</ResultBanner>
           </View>
         ) : (
           pool.map((item) => (
@@ -85,7 +87,7 @@ export function CategorySortTask({ content, onComplete, actionLabel }: TaskProps
               // Category names are plain strings and may repeat; position is identity.
               key={index}
               accessibilityRole="button"
-              accessibilityLabel={`Put in ${category}`}
+              accessibilityLabel={t.categorySortPutIn(category)}
               accessibilityState={{ disabled: won || selected === null }}
               disabled={won || selected === null}
               onPress={() => drop(index)}
@@ -100,7 +102,7 @@ export function CategorySortTask({ content, onComplete, actionLabel }: TaskProps
               <View style={styles.sorted}>
                 {contents.length === 0 ? (
                   <SlayText variant="small" color={alpha.white50}>
-                    Drop words here…
+                    {t.categorySortEmpty}
                   </SlayText>
                 ) : (
                   contents.map((it) => (

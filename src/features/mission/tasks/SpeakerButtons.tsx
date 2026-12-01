@@ -5,6 +5,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayPressable, SlayText } from "~/components/ui";
 import { useMediaVolume } from "~/hooks/useMediaVolume";
+import { useGameMessages } from "~/lib/locale";
 
 /**
  * What a speaker says about the phone's sound. Speech on a muted phone fails
@@ -19,6 +20,7 @@ import { useMediaVolume } from "~/hooks/useMediaVolume";
  * `played` counts the taps.
  */
 export function VolumeHint({ played, what }: { played: number; what: string }) {
+  const t = useGameMessages().task;
   // Re-read on every render: each tap re-renders this with a new `played`.
   const state = useMediaVolume();
 
@@ -26,7 +28,7 @@ export function VolumeHint({ played, what }: { played: number; what: string }) {
     return (
       <View style={styles.warning} accessibilityRole="alert" accessibilityLiveRegion="assertive">
         <SlayText variant="bodyStrong" color={colors.neonPink} style={styles.hint}>
-          {`🔇 Your sound is off. Turn it up to hear ${what}.`}
+          {t.soundMuted(what)}
         </SlayText>
       </View>
     );
@@ -39,7 +41,7 @@ export function VolumeHint({ played, what }: { played: number; what: string }) {
         style={styles.hint}
         accessibilityLiveRegion="polite"
       >
-        {"🔈 Your sound is very low — turn it up."}
+        {t.soundLow}
       </SlayText>
     );
   }
@@ -51,7 +53,7 @@ export function VolumeHint({ played, what }: { played: number; what: string }) {
         style={styles.hint}
         accessibilityLiveRegion="polite"
       >
-        {"🔈 Can't hear it? Turn up your phone's sound."}
+        {t.soundUnknown}
       </SlayText>
     );
   }
@@ -72,6 +74,7 @@ export function SpeakerButtons({
   /** What is being played, for screen readers — "the sentence". */
   label: string;
 }) {
+  const t = useGameMessages().task;
   const [played, setPlayed] = useState(0);
   const play = (run: () => void) => () => {
     setPlayed((n) => n + 1);
@@ -83,7 +86,7 @@ export function SpeakerButtons({
       <View style={styles.row}>
         <SlayPressable
           accessibilityRole="button"
-          accessibilityLabel={`Play ${label}`}
+          accessibilityLabel={t.play(label)}
           haptic
           onPress={play(onPlay)}
           style={({ pressed }) => [styles.big, pressed && styles.pressed]}
@@ -94,7 +97,7 @@ export function SpeakerButtons({
         </SlayPressable>
         <SlayPressable
           accessibilityRole="button"
-          accessibilityLabel={`Play ${label} slowly`}
+          accessibilityLabel={t.playSlowly(label)}
           haptic
           onPress={play(onPlaySlow)}
           style={({ pressed }) => [styles.small, pressed && styles.pressed]}

@@ -5,6 +5,7 @@ import { blankIndicesFor, shuffle, type LetterFillContent } from "@slay/core";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -16,6 +17,7 @@ import { Chip, ChipRow, ClearButton, Verdict } from "./ArrangeParts";
  * `blankIndicesFor`, from `@slay/core`.
  */
 export function LetterFillTask({ content, onComplete, actionLabel }: TaskProps<LetterFillContent>) {
+  const t = useGameMessages().task;
   const { word, hint, translation } = content;
   const blanks = useMemo(() => blankIndicesFor(word), [word]);
   const bank = useMemo(() => shuffle(blanks.map((i, id) => ({ id, char: word[i] }))), [word, blanks]);
@@ -39,7 +41,7 @@ export function LetterFillTask({ content, onComplete, actionLabel }: TaskProps<L
         ) : null}
         {hint ? (
           <SlayText variant="small" color={alpha.white60} style={styles.center}>
-            Hint: {hint}
+            {t.letterFillHint}: {hint}
           </SlayText>
         ) : null}
       </View>
@@ -76,7 +78,7 @@ export function LetterFillTask({ content, onComplete, actionLabel }: TaskProps<L
               label={letter.char}
               state={used ? "used" : "pool"}
               disabled={used || solved}
-              accessibilityLabel={`Place ${letter.char}`}
+              accessibilityLabel={t.letterFillPlace(letter.char)}
               onPress={() => setPlaced((prev) => [...prev, letter.id])}
             />
           );
@@ -85,7 +87,7 @@ export function LetterFillTask({ content, onComplete, actionLabel }: TaskProps<L
 
       {placed.length > 0 && !solved ? <ClearButton onPress={() => setPlaced([])} /> : null}
       {solved ? (
-        <Verdict ok={isCorrect}>{isCorrect ? "Perfect! 🎉" : "Not quite right — tap Clear to try again."}</Verdict>
+        <Verdict ok={isCorrect}>{isCorrect ? t.letterFillSuccess : t.letterFillFail}</Verdict>
       ) : null}
       {solved && !isCorrect ? <ClearButton onPress={() => setPlaced([])} /> : null}
 

@@ -11,6 +11,7 @@ import { SlayButton, SlayInput, SlayPressable, SlayText } from "~/components/ui"
 import { ACCOUNT_QUERY_KEY, AuthStatus, AuthTitle } from "~/features/auth";
 import { LevelPicker, LockedLevelsNote } from "~/features/levels";
 import { supabase } from "~/lib/supabase";
+import { useGameMessages } from "~/lib/locale";
 
 export interface OnboardingFormProps {
   /** Levels that already have content — the only ones a student may start on. */
@@ -25,6 +26,7 @@ export interface OnboardingFormProps {
  * never lets them back here.
  */
 export function OnboardingForm({ levels }: OnboardingFormProps) {
+  const t = useGameMessages().onboarding;
   const queryClient = useQueryClient();
   const ageField = useRef<TextInput>(null);
   const [username, setUsername] = useState("");
@@ -49,11 +51,11 @@ export function OnboardingForm({ levels }: OnboardingFormProps) {
 
   return (
     <View style={styles.form}>
-      <AuthTitle lead="Create Your " accent="Profile" />
+      <AuthTitle lead={t.title.lead} accent={t.title.accent} />
 
       <SlayInput
-        label="Username"
-        placeholder="Enter your name"
+        label={t.username}
+        placeholder={t.usernamePlaceholder}
         value={username}
         onChangeText={setUsername}
         maxLength={USERNAME_MAX_LENGTH}
@@ -69,7 +71,7 @@ export function OnboardingForm({ levels }: OnboardingFormProps) {
 
       <SlayInput
         ref={ageField}
-        label="Age (optional)"
+        label={t.age}
         placeholder={`${MIN_AGE}-${MAX_AGE}`}
         value={age}
         onChangeText={(text) => setAge(text.replace(/[^0-9]/g, ""))}
@@ -83,12 +85,12 @@ export function OnboardingForm({ levels }: OnboardingFormProps) {
 
       <View style={styles.levels}>
         <SlayText variant="label" color={alpha.white50}>
-          Level
+          {t.level}
         </SlayText>
         {levels.length === 0 ? (
           <View style={styles.none}>
             <SlayText variant="small" color={alpha.white50}>
-              No levels are open yet — you&apos;ll be able to pick one as soon as the city has content.
+              {t.noLevels}
             </SlayText>
           </View>
         ) : (
@@ -102,7 +104,7 @@ export function OnboardingForm({ levels }: OnboardingFormProps) {
       <AuthStatus error={error} />
 
       <SlayButton variant="green" size="lg" loading={create.isPending} onPress={submit}>
-        Enter the City →
+        {t.enterCity}
       </SlayButton>
 
       {/* A profile-less user is pinned here by the route guard, so this is the only way back to login. */}
@@ -114,7 +116,7 @@ export function OnboardingForm({ levels }: OnboardingFormProps) {
         style={styles.leave}
       >
         <SlayText variant="small" color={alpha.white50} style={styles.underline}>
-          {leave.isPending ? "Signing out…" : "Not you? Log out"}
+          {leave.isPending ? t.signingOut : t.notYou}
         </SlayText>
       </SlayPressable>
     </View>

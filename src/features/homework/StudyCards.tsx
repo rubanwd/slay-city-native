@@ -5,6 +5,7 @@ import type { HomeworkGrammarPoint, HomeworkWord } from "@slay/core";
 import { alpha, colors, radii } from "@slay/tokens";
 
 import { SlayButton, SlayCard, SlayPressable, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 import { useSpokenWord } from "~/features/mission";
 import { imageSource } from "~/lib/imageSource";
 
@@ -22,6 +23,7 @@ interface CardProps {
  * no wrong answer: the student studies the card and moves on.
  */
 export function WordCard({ word, onNext, actionLabel }: CardProps & { word: HomeworkWord }) {
+  const t = useGameMessages().homework;
   const speak = useSpokenWord(word.word, null);
   const picture = imageSource(word.imageUrl);
 
@@ -53,7 +55,7 @@ export function WordCard({ word, onNext, actionLabel }: CardProps & { word: Home
           </View>
           <SlayPressable
             accessibilityRole="button"
-            accessibilityLabel={`Listen to ${word.word}`}
+            accessibilityLabel={t.listenTo(word.word)}
             haptic
             onPress={speak}
             style={({ pressed }) => [styles.listen, pressed && styles.listenPressed]}
@@ -62,7 +64,7 @@ export function WordCard({ word, onNext, actionLabel }: CardProps & { word: Home
               🔊
             </SlayText>
             <SlayText variant="bodyStrong" weight="700">
-              Listen
+              {t.listen}
             </SlayText>
           </SlayPressable>
         </View>
@@ -83,6 +85,7 @@ export function GrammarCard({
   onNext,
   actionLabel,
 }: CardProps & { point: HomeworkGrammarPoint }) {
+  const t = useGameMessages().homework;
   return (
     <View style={styles.wrap}>
       <SlayCard variant="cyan">
@@ -96,7 +99,7 @@ export function GrammarCard({
           {point.example ? (
             <View style={styles.example}>
               <SlayText variant="label" weight="700" color={alpha.white50}>
-                Example
+                {t.example}
               </SlayText>
               <SlayText variant="h3" weight="600" color={colors.cyan}>
                 {point.example}

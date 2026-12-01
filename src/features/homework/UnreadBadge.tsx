@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { colors } from "@slay/tokens";
 
 import { SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 /**
  * Port of upstream's `qa/UnreadBadge.tsx`: a small neon-pink pill with the
@@ -10,8 +11,9 @@ import { SlayText } from "~/components/ui";
  * callers can drop it in unconditionally.
  */
 export function UnreadBadge({ count }: { count: number }) {
+  const t = useGameMessages().homework;
   if (count <= 0) return null;
-  const label = `${count} unread message${count === 1 ? "" : "s"}`;
+  const label = t.unread(count);
   return (
     <View style={styles.pill} accessible accessibilityLabel={label}>
       <SlayText variant="label" weight="700" style={styles.text}>

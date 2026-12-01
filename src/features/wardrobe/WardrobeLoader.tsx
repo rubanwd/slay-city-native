@@ -7,6 +7,7 @@ import { alpha } from "@slay/tokens";
 import { AppContainer } from "~/components/layout";
 import { FullScreenLoader, SlayButton, SlayText } from "~/components/ui";
 import { MAP_QUERY_KEY } from "~/features/map";
+import { useGameMessages } from "~/lib/locale";
 import { supabase } from "~/lib/supabase";
 
 import { WardrobeScreen, type WardrobeAction } from "./WardrobeScreen";
@@ -25,6 +26,8 @@ const ACTIONS = {
  * wears whatever was just put on, so the look matches everywhere it shows.
  */
 export function WardrobeLoader() {
+  const messages = useGameMessages();
+  const t = messages.wardrobe;
   const queryClient = useQueryClient();
   const wardrobe = useQuery({ queryKey: [WARDROBE_QUERY_KEY], queryFn: () => loadWardrobe(supabase) });
 
@@ -43,7 +46,7 @@ export function WardrobeLoader() {
   if (wardrobe.isPending) {
     return (
       <AppContainer>
-        <FullScreenLoader label="Loading wardrobe…" />
+        <FullScreenLoader label={t.loading} />
       </AppContainer>
     );
   }
@@ -53,10 +56,10 @@ export function WardrobeLoader() {
       <AppContainer style={styles.center}>
         <View style={styles.message}>
           <SlayText variant="body" color={alpha.white60} style={styles.centerText}>
-            Could not load the wardrobe. Check your connection and try again.
+            {t.loadFailed}
           </SlayText>
           <SlayButton loading={wardrobe.isFetching} onPress={() => wardrobe.refetch()}>
-            Try again
+            {messages.common.tryAgain}
           </SlayButton>
         </View>
       </AppContainer>

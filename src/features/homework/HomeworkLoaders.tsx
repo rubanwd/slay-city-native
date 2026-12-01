@@ -8,6 +8,7 @@ import { alpha } from "@slay/tokens";
 
 import { AppContainer } from "~/components/layout";
 import { FullScreenLoader, SlayButton, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 import { supabase } from "~/lib/supabase";
 
 import { HomeworkScreen } from "./HomeworkScreen";
@@ -23,6 +24,7 @@ function Centered({ children }: { children: ReactNode }) {
 }
 
 function Failed({ text, onRetry, retrying }: { text: string; onRetry?: () => void; retrying?: boolean }) {
+  const messages = useGameMessages();
   const router = useRouter();
   return (
     <Centered>
@@ -31,11 +33,11 @@ function Failed({ text, onRetry, retrying }: { text: string; onRetry?: () => voi
       </SlayText>
       {onRetry ? (
         <SlayButton loading={retrying} onPress={onRetry}>
-          Try again
+          {messages.common.tryAgain}
         </SlayButton>
       ) : null}
       <SlayButton variant="ghost" onPress={() => router.navigate("/homework")}>
-        Back to Homework
+        {messages.homework.backToHomework}
       </SlayButton>
     </Centered>
   );
@@ -51,13 +53,14 @@ function Loading({ label }: { label: string }) {
 
 /** `/homework`: loads the list (`loadHomeworkList`); pull to refresh. */
 export function HomeworkListLoader() {
+  const t = useGameMessages().homework;
   const list = useQuery({ queryKey: [HOMEWORK_QUERY_KEY, "list"], queryFn: () => loadHomeworkList(supabase) });
 
-  if (list.isPending) return <Loading label="Loading homework…" />;
+  if (list.isPending) return <Loading label={t.loading} />;
   if (list.isError) {
     return (
       <Failed
-        text="Could not load your homework. Check your connection and try again."
+        text={t.loadFailed}
         onRetry={() => list.refetch()}
         retrying={list.isFetching}
       />
@@ -75,6 +78,7 @@ export function HomeworkListLoader() {
 
 /** `/homework/[topicId]`: loads one topic (`loadHomeworkTopic`). */
 export function HomeworkTopicLoader({ topicId }: { topicId: string }) {
+  const t = useGameMessages().homework;
   const topic = useQuery({
     queryKey: [HOMEWORK_QUERY_KEY, "topic", topicId],
     queryFn: () => loadHomeworkTopic(supabase, topicId),
@@ -83,17 +87,17 @@ export function HomeworkTopicLoader({ topicId }: { topicId: string }) {
     staleTime: Infinity,
   });
 
-  if (topic.isPending) return <Loading label="Loading topic…" />;
+  if (topic.isPending) return <Loading label={t.loadingTopic} />;
   if (topic.isError) {
     return (
       <Failed
-        text="Could not load this topic. Check your connection and try again."
+        text={t.loadTopicFailed}
         onRetry={() => topic.refetch()}
         retrying={topic.isFetching}
       />
     );
   }
-  if (!topic.data) return <Failed text="This topic isn't available." />;
+  if (!topic.data) return <Failed text={t.topicUnavailable} />;
   return <HomeworkTopicScreen {...topic.data} />;
 }
 

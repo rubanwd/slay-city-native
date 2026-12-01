@@ -6,6 +6,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -20,6 +21,7 @@ const WRONG_FLASH_MS = 350;
  * one impostor. A wrong tap just flashes, so the student keeps looking.
  */
 export function SpotTheDifferenceTask({ content, onComplete, actionLabel }: TaskProps<SpotTheDifferenceContent>) {
+  const t = useGameMessages().task;
   const { prompt, emoji, oddEmoji, gridSize, oddIndex } = content;
   const cells = useMemo(
     () => Array.from({ length: gridSize }, (_, i) => (i === oddIndex ? oddEmoji : emoji)),
@@ -75,7 +77,7 @@ export function SpotTheDifferenceTask({ content, onComplete, actionLabel }: Task
         })}
       </View>
 
-      {found ? <ResultBanner ok>Found it! 🎉</ResultBanner> : null}
+      {found ? <ResultBanner ok>{t.spotDifferenceSuccess}</ResultBanner> : null}
 
       <TaskActions>
         <SlayButton variant="green" size="lg" disabled={!found} onPress={() => onComplete()}>

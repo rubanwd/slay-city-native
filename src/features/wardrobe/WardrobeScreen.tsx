@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { WARDROBE_CATEGORIES, wardrobeCategoryEmoji, wardrobeCategoryLabel } from "@slay/core";
+import { WARDROBE_CATEGORIES, wardrobeCategoryEmoji, type GameMessages, type WardrobeCategory } from "@slay/core";
 import type { WardrobeItem } from "@slay/data";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
@@ -11,6 +11,7 @@ import { useLookFloat } from "~/animations";
 import { AppContainer } from "~/components/layout";
 import { CoinAmount, CoinIcon, SlayPressable, SlayText } from "~/components/ui";
 import { imageSource } from "~/lib/imageSource";
+import { useGameMessages } from "~/lib/locale";
 
 export type WardrobeAction = "buy" | "equip" | "unequip";
 
@@ -31,7 +32,9 @@ export interface WardrobeScreenProps {
 
 const PER_ROW = 3;
 
-type Row = { key: string; kind: "header"; category: string } | { key: string; kind: "items"; items: WardrobeItem[] };
+type Row =
+  | { key: string; kind: "header"; category: WardrobeCategory }
+  | { key: string; kind: "items"; items: WardrobeItem[] };
 
 /**
  * The grid as virtualised rows — a category header, then its items three to
@@ -59,6 +62,7 @@ function ItemCard({
   busy,
   disabled,
   onAction,
+  t,
 }: {
   item: WardrobeItem;
   coins: number;
@@ -66,6 +70,8 @@ function ItemCard({
   busy: boolean;
   disabled: boolean;
   onAction: (action: WardrobeAction) => void;
+  /** The wardrobe's copy in the student's language; item names stay as authored. */
+  t: GameMessages["wardrobe"];
 }) {
   const levelLocked = !item.owned && item.unlockLevel !== null && level < item.unlockLevel;
   const unaffordable = !item.owned && !levelLocked && coins < item.cost;
@@ -90,7 +96,7 @@ function ItemCard({
       {item.equipped ? (
         <View style={styles.on}>
           <SlayText variant="label" weight="700" color={colors.black} style={styles.onText}>
-            ON
+            {t.on}
           </SlayText>
         </View>
       ) : null}
@@ -99,7 +105,7 @@ function ItemCard({
         item.equipped ? (
           <SlayPressable
             accessibilityRole="button"
-            accessibilityLabel={`Take off ${item.name}`}
+            accessibilityLabel={t.takeOff(item.name)}
             accessibilityState={{ disabled, busy }}
             disabled={disabled}
             // A small button: the hit area reaches the 44pt minimum.
@@ -108,13 +114,13 @@ function ItemCard({
             style={[styles.action, styles.unequip, disabled && styles.waiting]}
           >
             <SlayText variant="label" weight="600" color={alpha.white70} style={styles.actionText}>
-              {busy ? "…" : "Unequip"}
+              {busy ? "…" : t.unequip}
             </SlayText>
           </SlayPressable>
         ) : (
           <SlayPressable
             accessibilityRole="button"
-            accessibilityLabel={`Wear ${item.name}`}
+            accessibilityLabel={t.wear(item.name)}
             accessibilityState={{ disabled, busy }}
             disabled={disabled}
             haptic
@@ -123,20 +129,20 @@ function ItemCard({
             style={[styles.action, styles.equip, disabled && styles.waiting]}
           >
             <SlayText variant="label" weight="700" color={colors.black} style={styles.actionText}>
-              {busy ? "…" : "Equip"}
+              {busy ? "…" : t.equip}
             </SlayText>
           </SlayPressable>
         )
       ) : levelLocked ? (
-        <View style={[styles.action, styles.locked]} accessible accessibilityLabel={`${item.name}: unlocks at level ${item.unlockLevel}`}>
+        <View style={[styles.action, styles.locked]} accessible accessibilityLabel={t.lockedLabel(item.name, item.unlockLevel ?? 0)}>
           <SlayText variant="label" weight="600" color={alpha.white50} style={styles.actionText}>
-            🔒 Lvl {item.unlockLevel}
+            {t.lockedAt(item.unlockLevel ?? 0)}
           </SlayText>
         </View>
       ) : (
         <SlayPressable
           accessibilityRole="button"
-          accessibilityLabel={`Buy ${item.name} for ${item.cost} coins`}
+          accessibilityLabel={t.buy(item.name, item.cost)}
           accessibilityState={{ disabled: disabled || unaffordable, busy }}
           disabled={disabled || unaffordable}
           haptic
@@ -181,6 +187,7 @@ export function WardrobeScreen({
   refreshing = false,
   onRefresh,
 }: WardrobeScreenProps) {
+  const t = useGameMessages().wardrobe;
   const rows = useMemo(() => toRows(items), [items]);
   const float = useLookFloat();
   const mascot = imageSource(mascotImageUrl);
@@ -189,9 +196,9 @@ export function WardrobeScreen({
     <AppContainer edges={["top"]} flush>
       <View style={styles.topBar}>
         <SlayText variant="h3" weight="700" accessibilityRole="header">
-          Wardrobe
+          {t.title}
         </SlayText>
-        <CoinAmount value={coins} label={`${coins} coins`} />
+        <CoinAmount value={coins} label={t.coins(coins)} />
       </View>
 
       <FlatList
@@ -205,11 +212,11 @@ export function WardrobeScreen({
           <View style={styles.preview}>
             <View style={styles.mascotRing}>
               <Animated.View style={[styles.mascotFloat, float]}>
-                {mascot ? <Image source={mascot} style={styles.mascot} contentFit="contain" accessibilityLabel="Your mascot" /> : null}
+                {mascot ? <Image source={mascot} style={styles.mascot} contentFit="contain" accessibilityLabel={t.mascot} /> : null}
               </Animated.View>
             </View>
             <SlayText variant="label" weight="600" color={alpha.white50}>
-              Your look
+              {t.yourLook}
             </SlayText>
             {error ? (
               <View style={styles.error}>
@@ -222,13 +229,13 @@ export function WardrobeScreen({
         }
         ListEmptyComponent={
           <SlayText variant="small" color={alpha.white50} style={styles.empty}>
-            No items in the shop yet. Check back soon!
+            {t.empty}
           </SlayText>
         }
         renderItem={({ item: row }) =>
           row.kind === "header" ? (
             <SlayText variant="small" weight="700" color={alpha.white50} style={styles.category} accessibilityRole="header">
-              {wardrobeCategoryLabel(row.category)}
+              {t.categories[row.category]}
             </SlayText>
           ) : (
             <View style={styles.row}>
@@ -241,6 +248,7 @@ export function WardrobeScreen({
                   busy={pending && busyId === item.id}
                   disabled={pending}
                   onAction={(action) => onAction(item, action)}
+                  t={t}
                 />
               ))}
               {/* Keep a short last row's cards a third wide. */}

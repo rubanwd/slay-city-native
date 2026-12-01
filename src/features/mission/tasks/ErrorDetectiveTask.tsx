@@ -11,6 +11,7 @@ import { alpha, colors, radii } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -26,6 +27,8 @@ type Phase = "find" | "fix" | "done";
  * that fixes it. The fixed sentence can be heard, with the authored rule.
  */
 export function ErrorDetectiveTask({ content, onComplete, actionLabel }: TaskProps<ErrorDetectiveContent>) {
+  const messages = useGameMessages();
+  const t = messages.task;
   const { prompt, words, errorIndex, options, explanation, translation } = content;
   const hasOptions = options.length >= 2;
   const say = useSpeaker();
@@ -79,7 +82,7 @@ export function ErrorDetectiveTask({ content, onComplete, actionLabel }: TaskPro
           {prompt}
         </SlayText>
         <SlayText variant="small" color={alpha.white50} style={styles.center}>
-          {phase === "find" ? "🔍 Tap the wrong word" : phase === "fix" ? "✏️ Now fix it" : "✅ Fixed!"}
+          {phase === "find" ? t.errorDetectiveFind : phase === "fix" ? t.errorDetectiveFix : t.errorDetectiveFixed}
         </SlayText>
       </View>
 
@@ -99,7 +102,7 @@ export function ErrorDetectiveTask({ content, onComplete, actionLabel }: TaskPro
 
       {phase === "find" && missedWords.length > 0 ? (
         <SlayText variant="small" color={colors.neonPink} style={styles.center}>
-          {hint ? "Look closely at the outlined word." : "That word is fine — keep looking!"}
+          {hint ? t.errorDetectiveLook : t.errorDetectiveFine}
         </SlayText>
       ) : null}
 
@@ -120,13 +123,13 @@ export function ErrorDetectiveTask({ content, onComplete, actionLabel }: TaskPro
       {phase === "fix" && !hasOptions ? (
         <View style={styles.typed}>
           <AnswerInput
-            accessibilityLabel="The right word"
+            accessibilityLabel={t.errorDetectiveLabel}
             value={typed}
             onChangeText={(value) => {
               setTyped(value);
               setTypedWrong(false);
             }}
-            placeholder="Type the right word"
+            placeholder={t.errorDetectivePlaceholder}
             autoCapitalize="none"
             returnKeyType="done"
             submitBehavior="blurAndSubmit"
@@ -135,7 +138,7 @@ export function ErrorDetectiveTask({ content, onComplete, actionLabel }: TaskPro
           />
           {typedWrong ? (
             <SlayText variant="small" color={colors.neonPink} style={styles.center}>
-              Not quite — try another word.
+              {t.errorDetectiveFail}
             </SlayText>
           ) : null}
         </View>
@@ -143,7 +146,7 @@ export function ErrorDetectiveTask({ content, onComplete, actionLabel }: TaskPro
 
       {phase === "done" ? (
         <View style={styles.done}>
-          <Verdict ok>{flawless ? "Sharp eyes, detective! 🕵️" : "Case closed! 🎉"}</Verdict>
+          <Verdict ok>{flawless ? t.errorDetectiveSuccessWord : t.errorDetectiveSuccess}</Verdict>
           {explanation ? (
             <SlayText variant="small" color={alpha.white80} style={styles.center}>
               {explanation}
@@ -170,7 +173,7 @@ export function ErrorDetectiveTask({ content, onComplete, actionLabel }: TaskPro
       <TaskActions>
         {phase === "fix" && !hasOptions ? (
           <SlayButton variant="pink" size="lg" disabled={typed.trim() === ""} onPress={() => tryFix(typed)}>
-            Check
+            {messages.common.check}
           </SlayButton>
         ) : (
           <SlayButton variant="green" size="lg" disabled={phase !== "done"} onPress={() => onComplete()}>

@@ -8,6 +8,7 @@ import { alpha } from "@slay/tokens";
 import { SlayButton, SlayInput, SlayText } from "~/components/ui";
 import { getAuthRedirectUrl } from "~/lib/authRedirect";
 import { supabase } from "~/lib/supabase";
+import { useGameMessages } from "~/lib/locale";
 
 import { AuthStatus, AuthTitle } from "./AuthScreen";
 import { emailFieldProps } from "./fieldProps";
@@ -19,6 +20,7 @@ import { TextLink } from "./TextLink";
  * and moves on to the reset screen.
  */
 export function ForgotPasswordForm() {
+  const t = useGameMessages().auth;
   const [email, setEmail] = useState("");
 
   const submit = useMutation({
@@ -32,14 +34,14 @@ export function ForgotPasswordForm() {
 
   return (
     <View style={styles.form}>
-      <AuthTitle lead="Reset " accent="Password" />
+      <AuthTitle lead={t.titleReset.lead} accent={t.titleReset.accent} />
 
       <SlayText variant="small" color={alpha.white50} style={styles.center}>
-        Enter the email on your account and we&apos;ll send you a link to reset your password.
+        {t.resetBody}
       </SlayText>
 
       <SlayInput
-        label="Email"
+        label={t.email}
         value={email}
         onChangeText={setEmail}
         returnKeyType="send"
@@ -54,14 +56,14 @@ export function ForgotPasswordForm() {
       />
 
       <SlayButton variant="pink" size="lg" loading={submit.isPending} onPress={onSubmit}>
-        Send Reset Link
+        {t.sendResetLink}
       </SlayButton>
 
       <View style={styles.switchRow}>
         <SlayText variant="small" color={alpha.white50}>
-          Remembered it?
+          {t.rememberedIt}
         </SlayText>
-        <TextLink href="/auth/login">Log in</TextLink>
+        <TextLink href="/auth/login">{t.logInLink}</TextLink>
       </View>
     </View>
   );

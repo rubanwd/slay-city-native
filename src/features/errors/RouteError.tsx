@@ -3,38 +3,12 @@ import { useRouter, type ErrorBoundaryProps } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import type { Locale } from "@slay/core";
+import { getGameMessages, type Locale } from "@slay/core";
 import { alpha } from "@slay/tokens";
 
 import { AppContainer } from "~/components/layout";
 import { SlayButton, SlayText } from "~/components/ui";
 import { reportError } from "~/lib/errorReporting";
-
-/**
- * The words. Native-only — the web has no error screen of its own, so
- * `@slay/core`'s messages have none — translated here in the same three
- * languages as the rest of the chrome.
- */
-const STRINGS: Record<Locale, { title: string; body: string; retry: string; home: string }> = {
-  en: {
-    title: "Something went wrong",
-    body: "This screen hit a snag. Try again, or go home and come back to it.",
-    retry: "Try again",
-    home: "Go home",
-  },
-  uk: {
-    title: "Щось пішло не так",
-    body: "Цей екран дав збій. Спробуйте ще раз або поверніться на головну.",
-    retry: "Спробувати ще",
-    home: "На головну",
-  },
-  ru: {
-    title: "Что-то пошло не так",
-    body: "Этот экран дал сбой. Попробуйте ещё раз или вернитесь на главную.",
-    retry: "Попробовать ещё",
-    home: "На главную",
-  },
-};
 
 export interface RouteErrorProps extends ErrorBoundaryProps {
   /** Which route group caught it — sent with the report. */
@@ -49,7 +23,9 @@ export interface RouteErrorProps extends ErrorBoundaryProps {
  */
 export function RouteError({ error, retry, where, locale = "en" }: RouteErrorProps) {
   const router = useRouter();
-  const strings = STRINGS[locale];
+  // Takes the locale as a prop rather than reading the hook: a route group's
+  // error boundary may be the thing that rendered because a provider threw.
+  const strings = getGameMessages(locale).boot;
   const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
@@ -61,10 +37,10 @@ export function RouteError({ error, retry, where, locale = "en" }: RouteErrorPro
       <View style={styles.body} accessibilityRole="alert">
         <Image source={require("../../../assets/mascot/slay-base.webp")} style={styles.mascot} contentFit="contain" />
         <SlayText variant="h2" weight="900" accessibilityRole="header" style={styles.text}>
-          {strings.title}
+          {strings.crashTitle}
         </SlayText>
         <SlayText variant="body" color={alpha.white70} style={styles.text}>
-          {strings.body}
+          {strings.crashBody}
         </SlayText>
       </View>
       <View style={styles.actions}>
@@ -77,10 +53,10 @@ export function RouteError({ error, retry, where, locale = "en" }: RouteErrorPro
             void retry().finally(() => setRetrying(false));
           }}
         >
-          {strings.retry}
+          {strings.crashRetry}
         </SlayButton>
         <SlayButton variant="ghost" onPress={() => router.replace("/")}>
-          {strings.home}
+          {strings.crashHome}
         </SlayButton>
       </View>
     </AppContainer>

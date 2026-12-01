@@ -9,6 +9,7 @@ import { useBubbleBob } from "~/animations";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -74,6 +75,7 @@ function Bubble({ bubble, popped, wrong, onPop }: { bubble: BubbleModel; popped:
  * doesn't end the round. Done once every correct bubble is popped.
  */
 export function BubblePopTask({ content, onComplete, actionLabel }: TaskProps<BubblePopContent>) {
+  const t = useGameMessages().task;
   const { prompt, correct, distractors } = content;
   const [bubbles] = useState<BubbleModel[]>(() =>
     shuffle([
@@ -128,7 +130,7 @@ export function BubblePopTask({ content, onComplete, actionLabel }: TaskProps<Bu
         ))}
       </View>
 
-      {won ? <ResultBanner ok>All popped! 🎉</ResultBanner> : null}
+      {won ? <ResultBanner ok>{t.bubblePopSuccess}</ResultBanner> : null}
 
       <TaskActions>
         <SlayButton variant="green" size="lg" disabled={!won} onPress={() => onComplete()}>

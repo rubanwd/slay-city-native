@@ -2,20 +2,25 @@ import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { StyleSheet, View, type TextInput } from "react-native";
 
+import type { GameMessages } from "@slay/core";
 import { signIn, signUp, type AuthResult, type SignupRole } from "@slay/data";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayInput, SlayPressable, SlayText } from "~/components/ui";
 import { getAuthRedirectUrl } from "~/lib/authRedirect";
 import { supabase } from "~/lib/supabase";
+import { useGameMessages } from "~/lib/locale";
 
 import { AuthStatus, AuthTitle } from "./AuthScreen";
 import { SocialSignIn } from "./SocialSignIn";
 import { currentPasswordFieldProps, emailFieldProps, newPasswordFieldProps } from "./fieldProps";
 import { TextLink } from "./TextLink";
 
+/** Which of the two forms this is — the only thing that differs. */
+export type AuthMode = "login" | "register";
+
 export interface AuthFormProps {
-  mode: "login" | "register";
+  mode: AuthMode;
   /**
    * Called once a session exists. Where to go next is the route guard's
    * call (`next`, or the role's home), so routes normally leave this out.
@@ -27,29 +32,27 @@ export interface AuthFormProps {
   initialError?: string;
 }
 
-const COPY = {
-  login: {
-    lead: "Log ",
-    accent: "In",
-    submit: "Log In",
-    switchText: "New to Slay City?",
-    switchHref: "/auth/register",
-    switchCta: "Create an account",
-  },
-  register: {
-    lead: "Sign ",
-    accent: "Up",
-    submit: "Create Account",
-    switchText: "Already have an account?",
-    switchHref: "/auth/login",
-    switchCta: "Log in",
-  },
-} as const;
+/** Where each mode's "switch to the other form" link goes. */
+const SWITCH_HREF = { login: "/auth/register", register: "/auth/login" } as const;
 
-const ROLE_OPTIONS: { value: SignupRole; label: string }[] = [
-  { value: "student", label: "Student" },
-  { value: "parent", label: "Parent" },
-];
+/** The words of each mode, in the reader's language. */
+function copyFor(mode: AuthMode, t: GameMessages["auth"]) {
+  return mode === "login"
+    ? {
+        title: t.titleLogIn,
+        submit: t.logInCta,
+        switchText: t.newHere,
+        switchHref: SWITCH_HREF.login,
+        switchCta: t.createAccount,
+      }
+    : {
+        title: t.titleSignUp,
+        submit: t.createAccountCta,
+        switchText: t.haveAccount,
+        switchHref: SWITCH_HREF.register,
+        switchCta: t.logInLink,
+      };
+}
 
 /**
  * Port of upstream's `src/features/auth/AuthForm.tsx` — the login and
@@ -61,7 +64,12 @@ const ROLE_OPTIONS: { value: SignupRole; label: string }[] = [
  */
 export function AuthForm({ mode, onSignedIn, initialMessage, initialError }: AuthFormProps) {
   const isRegister = mode === "register";
-  const copy = COPY[mode];
+  const t = useGameMessages().auth;
+  const copy = copyFor(mode, t);
+  const roleOptions: { value: SignupRole; label: string }[] = [
+    { value: "student", label: t.roleStudent },
+    { value: "parent", label: t.roleParent },
+  ];
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -96,11 +104,11 @@ export function AuthForm({ mode, onSignedIn, initialMessage, initialError }: Aut
 
   return (
     <View style={styles.form}>
-      <AuthTitle lead={copy.lead} accent={copy.accent} />
+      <AuthTitle lead={copy.title.lead} accent={copy.title.accent} />
 
       <View style={styles.fields}>
         <SlayInput
-          label="Email"
+          label={t.email}
           value={email}
           onChangeText={setEmail}
           returnKeyType="next"
@@ -112,12 +120,12 @@ export function AuthForm({ mode, onSignedIn, initialMessage, initialError }: Aut
         <View>
           {!isRegister ? (
             <View style={styles.passwordLink}>
-              <TextLink href="/auth/forgot-password">Forgot password?</TextLink>
+              <TextLink href="/auth/forgot-password">{t.forgotPassword}</TextLink>
             </View>
           ) : null}
           <SlayInput
             ref={passwordRef}
-            label="Password"
+            label={t.password}
             value={password}
             onChangeText={setPassword}
             returnKeyType={lastField === "password" ? "go" : "next"}
@@ -130,7 +138,7 @@ export function AuthForm({ mode, onSignedIn, initialMessage, initialError }: Aut
         {isRegister ? (
           <SlayInput
             ref={confirmRef}
-            label="Confirm Password"
+            label={t.confirmPassword}
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             returnKeyType={lastField === "confirm" ? "go" : "next"}
@@ -140,22 +148,22 @@ export function AuthForm({ mode, onSignedIn, initialMessage, initialError }: Aut
           />
         ) : null}
 
-        {isRegister ? <RolePicker value={role} onChange={setRole} /> : null}
+        {isRegister ? <RolePicker value={role} options={roleOptions} onChange={setRole} /> : null}
 
         {isRegister && role === "parent" ? (
           <SlayInput
             ref={studentEmailRef}
-            label="Student's Email"
+            label={t.studentEmail}
             value={studentEmail}
             onChangeText={setStudentEmail}
-            hint="We'll link your student's account so you can follow their progress."
+            hint={t.studentEmailHint}
             returnKeyType="go"
             submitBehavior="blurAndSubmit"
             onSubmitEditing={onSubmit}
             {...emailFieldProps}
             autoComplete="off"
             textContentType="none"
-            placeholder="student@example.com"
+            placeholder={t.studentEmailPlaceholder}
           />
         ) : null}
       </View>
@@ -178,14 +186,23 @@ export function AuthForm({ mode, onSignedIn, initialMessage, initialError }: Aut
   );
 }
 
-function RolePicker({ value, onChange }: { value: SignupRole; onChange: (role: SignupRole) => void }) {
+function RolePicker({
+  value,
+  options,
+  onChange,
+}: {
+  value: SignupRole;
+  options: { value: SignupRole; label: string }[];
+  onChange: (role: SignupRole) => void;
+}) {
+  const t = useGameMessages().auth;
   return (
     <View>
       <SlayText variant="label" color={alpha.white50} style={styles.legend}>
-        I am a
+        {t.iAm}
       </SlayText>
       <View accessibilityRole="radiogroup" style={styles.roleRow}>
-        {ROLE_OPTIONS.map((option) => {
+        {options.map((option) => {
           const selected = option.value === value;
           return (
             <SlayPressable

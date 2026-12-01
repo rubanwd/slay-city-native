@@ -1,11 +1,12 @@
 import { StyleSheet, View } from "react-native";
 import Svg, { Polyline } from "react-native-svg";
 
-import { KNOWLEDGE_LEVEL_DESCRIPTIONS, KNOWLEDGE_LEVEL_LABELS } from "@slay/core";
+import { KNOWLEDGE_LEVEL_LABELS } from "@slay/core";
 import type { KnowledgeLevel } from "@slay/core/types";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayPressable, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 export interface LevelPickerProps {
   /** Levels with content, in learning order — see `getAvailableLevels`. */
@@ -24,10 +25,14 @@ export interface LevelPickerProps {
  *
  * Only levels that already have playable content are ever passed in; the rest
  * of the ladder is shown as a locked footnote by {@link LockedLevelsNote}.
+ *
+ * A level's name stays as the ladder writes it — `Beginner`, `Elementary` —
+ * in every language; the line under it is copy and follows the student's.
  */
 export function LevelPicker({ levels, value, onChange, disabled = false }: LevelPickerProps) {
+  const t = useGameMessages().profile;
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Knowledge level" style={styles.list}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={t.levelPickerTitle} style={styles.list}>
       {levels.map((level) => {
         const selected = level === value;
         return (
@@ -36,7 +41,7 @@ export function LevelPicker({ levels, value, onChange, disabled = false }: Level
             accessibilityRole="radio"
             aria-checked={selected}
             accessibilityLabel={KNOWLEDGE_LEVEL_LABELS[level]}
-            accessibilityHint={KNOWLEDGE_LEVEL_DESCRIPTIONS[level]}
+            accessibilityHint={t.levelDescriptions[level]}
             disabled={disabled}
             onPress={() => onChange(level)}
             style={({ pressed }) => [
@@ -50,7 +55,7 @@ export function LevelPicker({ levels, value, onChange, disabled = false }: Level
                 {KNOWLEDGE_LEVEL_LABELS[level]}
               </SlayText>
               <SlayText variant="small" color={alpha.white50}>
-                {KNOWLEDGE_LEVEL_DESCRIPTIONS[level]}
+                {t.levelDescriptions[level]}
               </SlayText>
             </View>
             <View style={[styles.check, selected && styles.checkSelected]}>

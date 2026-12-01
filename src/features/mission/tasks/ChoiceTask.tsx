@@ -6,6 +6,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -33,7 +34,7 @@ export interface ChoiceTaskProps extends Omit<TaskProps<unknown>, "content"> {
   layout: ChoiceLayout;
   /** Upstream's per-task praise, e.g. "Sharp thinking! 🎉". */
   successText: string;
-  /** @default "Not quite — the answer is highlighted." */
+  /** Defaults to the shared "Not quite — the answer is highlighted." */
   failText?: string;
   /** Shown under the verdict once answered, e.g. a dialogue's translation. */
   footnote?: string | null;
@@ -52,11 +53,12 @@ export function ChoiceTask({
   correctIndex,
   layout,
   successText,
-  failText = "Not quite — the answer is highlighted.",
+  failText,
   footnote,
   onComplete,
   actionLabel,
 }: ChoiceTaskProps) {
+  const t = useGameMessages().task;
   const [selected, setSelected] = useState<number | null>(null);
   const answered = selected !== null;
   const isCorrect = selected === correctIndex;
@@ -88,7 +90,7 @@ export function ChoiceTask({
 
       {answered ? (
         <ResultBanner ok={isCorrect} footnote={footnote}>
-          {isCorrect ? successText : failText}
+          {isCorrect ? successText : (failText ?? t.wrongHighlighted)}
         </ResultBanner>
       ) : null}
 

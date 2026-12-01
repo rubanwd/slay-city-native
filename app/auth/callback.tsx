@@ -10,6 +10,7 @@ import { AppContainer, Section } from "~/components/layout";
 import { FullScreenLoader, SlayButton, SlayText } from "~/components/ui";
 import { isRecoveryLink, parseAuthCallbackUrl } from "~/lib/authRedirect";
 import { supabase } from "~/lib/supabase";
+import { useGameMessages } from "~/lib/locale";
 
 /**
  * Resolves `slaycity://auth/callback` (built by `getAuthRedirectUrl` in
@@ -32,6 +33,7 @@ import { supabase } from "~/lib/supabase";
  * to their role's home — or onboarding, for a first sign-in.
  */
 export default function AuthCallbackScreen() {
+  const t = useGameMessages().auth;
   const router = useRouter();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const handledUrls = useRef(new Set<string>());
@@ -68,12 +70,12 @@ export default function AuthCallbackScreen() {
       <AppContainer style={styles.center}>
         <Section py="sm" style={styles.column}>
           <SlayText variant="h2" style={styles.centerText}>
-            Link expired
+            {t.linkExpired}
           </SlayText>
           <SlayText variant="body" color={alpha.white60} style={styles.centerText}>
             {errorMessage}
           </SlayText>
-          <SlayButton onPress={() => router.replace("/auth/login")}>Back to login</SlayButton>
+          <SlayButton onPress={() => router.replace("/auth/login")}>{t.backToLogin}</SlayButton>
         </Section>
       </AppContainer>
     );

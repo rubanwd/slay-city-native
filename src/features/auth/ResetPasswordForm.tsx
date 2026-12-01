@@ -6,6 +6,7 @@ import { updatePassword } from "@slay/data";
 
 import { SlayButton, SlayInput } from "~/components/ui";
 import { supabase } from "~/lib/supabase";
+import { useGameMessages } from "~/lib/locale";
 
 import { AuthStatus, AuthTitle } from "./AuthScreen";
 import { newPasswordFieldProps } from "./fieldProps";
@@ -17,6 +18,7 @@ import { newPasswordFieldProps } from "./fieldProps";
  * log in with the new password.
  */
 export function ResetPasswordForm({ onUpdated }: { onUpdated: () => void }) {
+  const t = useGameMessages().auth;
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const confirmRef = useRef<TextInput>(null);
@@ -35,11 +37,11 @@ export function ResetPasswordForm({ onUpdated }: { onUpdated: () => void }) {
 
   return (
     <View style={styles.form}>
-      <AuthTitle lead="New " accent="Password" />
+      <AuthTitle lead={t.titleNewPassword.lead} accent={t.titleNewPassword.accent} />
 
       <View style={styles.fields}>
         <SlayInput
-          label="New Password"
+          label={t.newPassword}
           value={password}
           onChangeText={setPassword}
           returnKeyType="next"
@@ -49,7 +51,7 @@ export function ResetPasswordForm({ onUpdated }: { onUpdated: () => void }) {
         />
         <SlayInput
           ref={confirmRef}
-          label="Confirm Password"
+          label={t.confirmPassword}
           value={confirmPassword}
           onChangeText={setConfirmPassword}
           returnKeyType="go"
@@ -62,7 +64,7 @@ export function ResetPasswordForm({ onUpdated }: { onUpdated: () => void }) {
       <AuthStatus error={result?.status === "error" ? result.error : submit.error?.message} />
 
       <SlayButton variant="pink" size="lg" loading={submit.isPending} onPress={onSubmit}>
-        Update Password
+        {t.updatePassword}
       </SlayButton>
     </View>
   );

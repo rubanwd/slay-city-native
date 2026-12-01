@@ -4,6 +4,7 @@ import type { EmojiDecodeContent } from "@slay/core";
 import { alpha, radii } from "@slay/tokens";
 
 import { SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 import type { TaskProps } from "../taskContract";
 import { ChoiceTask } from "./ChoiceTask";
@@ -15,22 +16,23 @@ import { TaskHint, TaskPrompt } from "./TaskText";
  * phone draws its own system emoji, which is what its user expects.
  */
 export function EmojiDecodeTask({ content, onComplete, actionLabel }: TaskProps<EmojiDecodeContent>) {
+  const t = useGameMessages().task;
   const { emojis, options, correctIndex, translation } = content;
   return (
     <ChoiceTask
       layout="list"
       options={options}
       correctIndex={correctIndex}
-      successText={translation ? `Yes — ${translation}! 🎉` : "You got it! 🎉"}
+      successText={translation ? t.emojiSuccess(translation) : t.emojiSuccessPlain}
       onComplete={onComplete}
       actionLabel={actionLabel}
       header={() => (
         <View style={styles.header}>
-          <TaskPrompt>Which word does this emoji mean?</TaskPrompt>
+          <TaskPrompt>{t.emojiQuestion}</TaskPrompt>
           <View style={styles.emojiCard}>
             <SlayText style={styles.emoji}>{emojis}</SlayText>
           </View>
-          <TaskHint>Pick the matching word below.</TaskHint>
+          <TaskHint>{t.emojiHint}</TaskHint>
         </View>
       )}
     />

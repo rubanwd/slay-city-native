@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { shuffle, type SizeOrderContent } from "@slay/core";
 
 import { SlayButton } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -12,6 +13,7 @@ import { TaskPrompt } from "./TaskText";
 
 /** Port of upstream's `SizeOrderTask`: tap the items in order, smallest to biggest (or as the prompt says). */
 export function SizeOrderTask({ content, onComplete, actionLabel }: TaskProps<SizeOrderContent>) {
+  const t = useGameMessages().task;
   const { prompt, items } = content;
   const chips = useMemo(() => {
     const base = items.map((text, id) => ({ id, text }));
@@ -32,7 +34,7 @@ export function SizeOrderTask({ content, onComplete, actionLabel }: TaskProps<Si
 
       <Tray>
         {placed.length === 0 ? (
-          <TrayPlaceholder>Tap the items below…</TrayPlaceholder>
+          <TrayPlaceholder>{t.sizeOrderEmpty}</TrayPlaceholder>
         ) : (
           placed.map((id, index) => (
             <Chip
@@ -40,7 +42,7 @@ export function SizeOrderTask({ content, onComplete, actionLabel }: TaskProps<Si
               label={`${index + 1}. ${text(id)}`}
               state={solved ? "solved" : "placed"}
               disabled={solved}
-              accessibilityLabel={`Remove ${text(id)}`}
+              accessibilityLabel={t.remove(text(id))}
               onPress={() => setPlaced((prev) => prev.filter((_, i) => i !== index))}
             />
           ))
@@ -63,7 +65,7 @@ export function SizeOrderTask({ content, onComplete, actionLabel }: TaskProps<Si
       </ChipRow>
 
       {placed.length > 0 && !solved ? <ClearButton onPress={() => setPlaced([])} /> : null}
-      {solved ? <Verdict ok>Perfect order! 🎉</Verdict> : null}
+      {solved ? <Verdict ok>{t.sizeOrderSuccess}</Verdict> : null}
 
       <TaskActions>
         <SlayButton variant="green" size="lg" disabled={!solved} onPress={() => onComplete()}>

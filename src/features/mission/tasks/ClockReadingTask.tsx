@@ -4,6 +4,8 @@ import Svg, { Circle, Line } from "react-native-svg";
 import type { ClockReadingContent } from "@slay/core";
 import { alpha, colors } from "@slay/tokens";
 
+import { useGameMessages } from "~/lib/locale";
+
 import type { TaskProps } from "../taskContract";
 import { ChoiceTask } from "./ChoiceTask";
 import { TaskPrompt } from "./TaskText";
@@ -12,6 +14,7 @@ const TICKS = Array.from({ length: 12 }, (_, i) => i);
 
 /** Port of upstream's `ClockReadingTask`: read the analog clock, tap the digital time. */
 export function ClockReadingTask({ content, onComplete, actionLabel }: TaskProps<ClockReadingContent>) {
+  const t = useGameMessages().task;
   const { prompt, hour, minute, options, correctIndex } = content;
   const hourAngle = (hour % 12) * 30 + minute * 0.5;
   const minuteAngle = minute * 6;
@@ -21,13 +24,13 @@ export function ClockReadingTask({ content, onComplete, actionLabel }: TaskProps
       layout="grid"
       options={options}
       correctIndex={correctIndex}
-      successText="Right on time! 🎉"
+      successText={t.clockSuccess}
       onComplete={onComplete}
       actionLabel={actionLabel}
       header={() => (
         <View style={{ gap: 24 }}>
           <TaskPrompt>{prompt}</TaskPrompt>
-          <Svg viewBox="0 0 200 200" width={176} height={176} style={{ alignSelf: "center" }} accessibilityLabel="Clock face">
+          <Svg viewBox="0 0 200 200" width={176} height={176} style={{ alignSelf: "center" }} accessibilityLabel={t.clockFace}>
             <Circle cx={100} cy={100} r={96} fill={alpha.white5} stroke={alpha.white20} strokeWidth={3} />
             {TICKS.map((i) => {
               const angle = (i * 30 * Math.PI) / 180;

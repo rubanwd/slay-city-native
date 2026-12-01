@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { StyleSheet, View } from "react-native";
 
-import { getMessages, KNOWLEDGE_LEVEL_LABELS } from "@slay/core";
+import { getGameMessages, getMessages, KNOWLEDGE_LEVEL_LABELS } from "@slay/core";
 import { loadParentMap } from "@slay/data";
 import { alpha } from "@slay/tokens";
 
@@ -19,6 +19,7 @@ import { supabase } from "~/lib/supabase";
 export function ParentMapLoader() {
   const { locale } = useParentLocale();
   const strings = getMessages(locale);
+  const native = getGameMessages(locale);
   const map = useQuery({ queryKey: ["parent-map"], queryFn: () => loadParentMap(supabase), refetchOnWindowFocus: true });
 
   if (map.isPending) {
@@ -33,10 +34,10 @@ export function ParentMapLoader() {
       <AppContainer style={styles.center}>
         <View style={styles.message}>
           <SlayText variant="body" color={alpha.white60} style={styles.centerText}>
-            Could not load the city map. Check your connection and try again.
+            {native.parent.mapFailed}
           </SlayText>
           <SlayButton loading={map.isFetching} onPress={() => map.refetch()}>
-            Try again
+            {native.common.tryAgain}
           </SlayButton>
         </View>
       </AppContainer>

@@ -6,6 +6,7 @@ import { alpha, colors, fontFamilyByWeight, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -100,6 +101,8 @@ type Direction = CrosswordEntry["direction"];
  * its measured width, so even a 16-wide puzzle fits without sideways scroll.
  */
 export function CrosswordTask({ content, onComplete, actionLabel }: TaskProps<CrosswordContent>) {
+  const messages = useGameMessages();
+  const t = messages.task;
   const { prompt } = content;
   // Content is re-parsed every render; the grid is fixed for the task's life.
   const [{ cells, numbers, order, rows, cols, clues }] = useState(() => buildGrid(content.entries));
@@ -174,7 +177,7 @@ export function CrosswordTask({ content, onComplete, actionLabel }: TaskProps<Cr
                           else inputs.current.delete(key);
                         }}
                         {...NO_HELP_KEYBOARD}
-                        accessibilityLabel={`${number ? `${number}, ` : ""}Row ${r + 1} column ${c + 1}`}
+                        accessibilityLabel={t.crosswordCell(number ? `${number}, ` : "", r + 1, c + 1)}
                         value={value}
                         onChangeText={(text) => setCell(r, c, text)}
                         onPressIn={() => {
@@ -214,12 +217,12 @@ export function CrosswordTask({ content, onComplete, actionLabel }: TaskProps<Cr
       </View>
 
       <View style={styles.clues}>
-        <ClueList title="Across" entries={clues.across} />
-        <ClueList title="Down" entries={clues.down} />
+        <ClueList title={t.crosswordAcross} entries={clues.across} />
+        <ClueList title={t.crosswordDown} entries={clues.down} />
       </View>
 
-      {checked && !allCorrect ? <ResultBanner ok={false}>Not quite — check the red cells.</ResultBanner> : null}
-      {allCorrect ? <ResultBanner ok>Crossword complete! 🎉</ResultBanner> : null}
+      {checked && !allCorrect ? <ResultBanner ok={false}>{t.crosswordFail}</ResultBanner> : null}
+      {allCorrect ? <ResultBanner ok>{t.crosswordSuccess}</ResultBanner> : null}
 
       <TaskActions>
         {allCorrect ? (
@@ -235,7 +238,7 @@ export function CrosswordTask({ content, onComplete, actionLabel }: TaskProps<Cr
               setChecked(true);
             }}
           >
-            Check
+            {messages.common.check}
           </SlayButton>
         )}
       </TaskActions>

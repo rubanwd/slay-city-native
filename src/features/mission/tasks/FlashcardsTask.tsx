@@ -9,6 +9,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayImage, SlayPressable, SlayText } from "~/components/ui";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 import { imageSource } from "~/lib/imageSource";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -28,6 +29,7 @@ const FLIP_MS = 520;
  * Tapping mid-flip simply turns it back from where it is.
  */
 export function FlashcardsTask({ content, onComplete, actionLabel }: TaskProps<FlashcardsContent>) {
+  const t = useGameMessages().task;
   const { prompt, cards } = content;
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
@@ -77,7 +79,7 @@ export function FlashcardsTask({ content, onComplete, actionLabel }: TaskProps<F
 
       <SlayPressable
         accessibilityRole="button"
-        accessibilityLabel={side === "front" ? `${card.front}. Show the answer` : `${card.back}. Show the front of the card`}
+        accessibilityLabel={side === "front" ? t.flashcardShowAnswer(card.front) : t.flashcardShowFront(card.back)}
         onPress={flip}
         style={styles.scene}
       >
@@ -99,7 +101,7 @@ export function FlashcardsTask({ content, onComplete, actionLabel }: TaskProps<F
               {card.front}
             </SlayText>
             <SlayText variant="label" color={alpha.white50} style={styles.caption}>
-              Tap to flip
+              {t.flashcardFlip}
             </SlayText>
           </LinearGradient>
         </Animated.View>
@@ -119,7 +121,7 @@ export function FlashcardsTask({ content, onComplete, actionLabel }: TaskProps<F
               {card.back}
             </SlayText>
             <SlayText variant="label" color={alpha.white50} style={styles.caption}>
-              Answer
+              {t.flashcardAnswer}
             </SlayText>
           </LinearGradient>
         </Animated.View>
@@ -127,7 +129,7 @@ export function FlashcardsTask({ content, onComplete, actionLabel }: TaskProps<F
 
       <TaskActions>
         <SlayButton variant="green" size="lg" onPress={advance}>
-          {isLast ? actionLabel : "Next card"}
+          {isLast ? actionLabel : t.flashcardNext}
         </SlayButton>
       </TaskActions>
     </View>

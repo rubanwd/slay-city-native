@@ -5,6 +5,7 @@ import { shuffle, type CountingGameContent } from "@slay/core";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 import type { TaskProps } from "../taskContract";
 import { ChoiceTask } from "./ChoiceTask";
@@ -12,6 +13,7 @@ import { TaskPrompt } from "./TaskText";
 
 /** Port of upstream's `CountingGameTask`: count the repeated emoji, tap the number. */
 export function CountingGameTask({ content, onComplete, actionLabel }: TaskProps<CountingGameContent>) {
+  const t = useGameMessages().task;
   const { prompt, emoji, count, options } = content;
   const items = useMemo(() => Array.from({ length: count }, (_, i) => i), [count]);
   // Shuffled once per task, as upstream does.
@@ -22,14 +24,14 @@ export function CountingGameTask({ content, onComplete, actionLabel }: TaskProps
       layout="numbers"
       options={shuffled.map(String)}
       correctIndex={shuffled.indexOf(count)}
-      successText="Correct! 🎉"
-      failText={`Not quite — there are ${count}.`}
+      successText={t.countingSuccess}
+      failText={t.countingFail(count)}
       onComplete={onComplete}
       actionLabel={actionLabel}
       header={() => (
         <View style={styles.header}>
           <TaskPrompt>{prompt}</TaskPrompt>
-          <View style={styles.tray} accessibilityLabel={`${emoji} — count them`}>
+          <View style={styles.tray} accessibilityLabel={t.countingPrompt(emoji)}>
             {items.map((i) => (
               <SlayText key={i} style={styles.emoji}>
                 {emoji}

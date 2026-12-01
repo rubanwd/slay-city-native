@@ -8,6 +8,7 @@ import { alpha, colors, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayText } from "~/components/ui";
 import { useAppStateAwareInterval } from "~/hooks/useAppStateAwareInterval";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import { Chip, Tray, type ChipState } from "./ArrangeParts";
@@ -52,6 +53,7 @@ function RoundTimer({ fraction }: { fraction: number }) {
  * background, so a phone put down mid-round comes back to the seconds it left.
  */
 export function ReactionTapTask({ content, onComplete, actionLabel }: TaskProps<ReactionTapContent>) {
+  const t = useGameMessages().task;
   const { prompt, correct, distractors, roundSeconds } = content;
   const [targets] = useState<Target[]>(() =>
     shuffle([
@@ -106,7 +108,7 @@ export function ReactionTapTask({ content, onComplete, actionLabel }: TaskProps<
           style={styles.center}
           accessibilityLiveRegion={roundOver ? "polite" : "none"}
         >
-          {roundOver ? (won ? "All tapped! 🎉" : "Time's up!") : `⏱ ${secondsLeft}s left`}
+          {roundOver ? (won ? t.reactionSuccess : t.reactionTimeUp) : t.reactionLeft(secondsLeft)}
         </SlayText>
       </View>
 

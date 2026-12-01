@@ -81,6 +81,11 @@ export * from "./features/auth/roleRouting";
 export * from "./features/i18n";
 export * from "./features/i18n/plural";
 export { STUDENT_DEFAULT_LOCALE, studentLocaleFrom } from "./features/i18n/locales";
+// The student game's own dictionary. NOT a tracked copy: the web app translates
+// only the parent console plus the student's profile and tab bar, so there is
+// nothing upstream to copy. See features/i18n/game.ts for why it lives beside
+// Messages rather than inside it.
+export { getGameMessages, type GameMessages } from "./features/i18n/game";
 
 // ── Audio synthesis (playback lives in the platform adapter, WP-6.2) ──────────
 export * from "./lib/hiss";

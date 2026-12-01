@@ -5,6 +5,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { PopIn, ResultBanner } from "./Feedback";
 
@@ -77,10 +78,11 @@ export function Chip({ label, state, onPress, disabled, letter = false, accessib
 
 /** Upstream's small "Clear" link under a half-built answer. */
 export function ClearButton({ onPress }: { onPress: () => void }) {
+  const t = useGameMessages().common;
   return (
     <SlayPressable accessibilityRole="button" hitSlop={12} onPress={onPress} style={styles.clear}>
       <SlayText variant="label" color={alpha.white50}>
-        Clear
+        {t.clear}
       </SlayText>
     </SlayPressable>
   );

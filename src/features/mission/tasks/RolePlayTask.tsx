@@ -12,6 +12,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -27,6 +28,7 @@ import { PopIn, ResultBanner } from "./Feedback";
  * `@slay/core`.
  */
 export function RolePlayTask({ content, onComplete, actionLabel }: TaskProps<RolePlayContent>) {
+  const t = useGameMessages().task;
   const { prompt, scene, character, characterEmoji, nodes } = content;
   const [state, setState] = useState(() => startRolePlay(content));
   const say = useSpeaker();
@@ -71,10 +73,10 @@ export function RolePlayTask({ content, onComplete, actionLabel }: TaskProps<Rol
       </View>
 
       {!over ? (
-        <View style={styles.replies} accessibilityLabel="Your replies">
+        <View style={styles.replies} accessibilityLabel={t.rolePlayYourReplies}>
           {lastMissed ? (
             <SlayText variant="small" color={colors.neonPink} style={styles.center}>
-              Try a different reply.
+              {t.rolePlayRetry}
             </SlayText>
           ) : null}
           {replies.map((reply, index) => (
@@ -93,7 +95,7 @@ export function RolePlayTask({ content, onComplete, actionLabel }: TaskProps<Rol
           ))}
         </View>
       ) : (
-        <ResultBanner ok>{state.misses === 0 ? "Perfect conversation! ⭐" : "Conversation complete! 🎉"}</ResultBanner>
+        <ResultBanner ok>{state.misses === 0 ? t.rolePlaySuccess : t.rolePlaySuccessAlt}</ResultBanner>
       )}
 
       <TaskActions>
@@ -116,6 +118,7 @@ function Bubble({
   emoji: string;
   onHear: () => void;
 }) {
+  const t = useGameMessages().task;
   if (line.from === "student") {
     return (
       <PopIn style={styles.mine}>
@@ -138,7 +141,7 @@ function Bubble({
         </SlayText>
         <SlayPressable
           accessibilityRole="button"
-          accessibilityLabel={`Hear: ${line.text}`}
+          accessibilityLabel={t.rolePlayHear(line.text)}
           onPress={onHear}
           style={[styles.bubble, styles.theirBubble]}
         >

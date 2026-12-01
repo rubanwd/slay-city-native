@@ -21,6 +21,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { AppContainer } from "~/components/layout";
 import { ProgressBar, SlayButton, SlayPressable, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 import { useLookFloat } from "~/animations/useLookFloat";
 import { MAP_QUERY_KEY } from "~/features/map";
 import { PROFILE_QUERY_KEY } from "~/features/profile/queryKeys";
@@ -52,6 +53,7 @@ type Phase = { kind: "intro" } | { kind: "question"; index: number } | { kind: "
 
 /** Renders a prompt with its "___" gap drawn as a highlighted blank. */
 function Prompt({ text }: { text: string }) {
+  const t = useGameMessages().placement;
   const parts = text.split("___");
   return (
     <SlayText variant="h2" weight="900" style={styles.prompt} accessibilityRole="header">
@@ -59,7 +61,7 @@ function Prompt({ text }: { text: string }) {
         <SlayText key={i} variant="h2" weight="900">
           {part}
           {i < parts.length - 1 ? (
-            <SlayText variant="h2" weight="900" color={colors.cyan} accessibilityLabel="blank">
+            <SlayText variant="h2" weight="900" color={colors.cyan} accessibilityLabel={t.blank}>
               {" ____ "}
             </SlayText>
           ) : null}
@@ -70,13 +72,14 @@ function Prompt({ text }: { text: string }) {
 }
 
 function Mascot({ url, compact }: { url: string; compact?: boolean }) {
+  const t = useGameMessages().placement;
   const float = useLookFloat();
   const source = imageSource(url);
   if (!source) return null;
   const size = compact ? 72 : 112;
   return (
     <Animated.View style={float}>
-      <Image source={source} style={{ width: size, height: size }} contentFit="contain" accessibilityLabel="Slay" />
+      <Image source={source} style={{ width: size, height: size }} contentFit="contain" accessibilityLabel={t.mascotLabel} />
     </Animated.View>
   );
 }
@@ -103,6 +106,7 @@ function Shell({ mascotImageUrl, compact, children }: { mascotImageUrl: string; 
  * Android's back button steps back a question, as the ← does.
  */
 export function PlacementTest({ questions, currentLevel, availableLevels, mascotImageUrl, submit = (answers) => submitPlacementTest(supabase, answers) }: PlacementTestProps) {
+  const t = useGameMessages().placement;
   const router = useRouter();
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>({ kind: "intro" });
@@ -203,13 +207,13 @@ export function PlacementTest({ questions, currentLevel, availableLevels, mascot
     return (
       <Shell mascotImageUrl={mascotImageUrl}>
         <SlayText variant="h2" weight="900" style={styles.center} accessibilityRole="header">
-          The level test is not ready yet
+          {t.notReadyTitle}
         </SlayText>
         <SlayText variant="body" color={alpha.white60} style={styles.center}>
-          Please come back a bit later.
+          {t.notReadyBody}
         </SlayText>
         <SlayButton variant="pink" size="lg" style={styles.wide} onPress={() => router.navigate("/profile")}>
-          Back to profile
+          {t.backToProfile}
         </SlayButton>
       </Shell>
     );
@@ -219,26 +223,21 @@ export function PlacementTest({ questions, currentLevel, availableLevels, mascot
     return (
       <Shell mascotImageUrl={mascotImageUrl}>
         <SlayText variant="h1" weight="900" style={styles.center} accessibilityRole="header">
-          What&apos;s my English level?
+          {t.introTitle}
         </SlayText>
         <View style={styles.rules}>
-          {[
-            `📝 ${total} questions — from Beginner to Upper Intermediate.`,
-            "👆 Pick the word that fits the gap.",
-            "🤷 Too hard? Tap “I don’t know”. That’s OK!",
-            "🏁 You can finish at any time.",
-          ].map((line) => (
+          {[t.introCount(total), t.introPick, t.introDontKnow, t.introFinish].map((line) => (
             <SlayText key={line} variant="body" color={alpha.white80}>
               {line}
             </SlayText>
           ))}
         </View>
         <SlayButton variant="pink" size="lg" style={styles.wide} onPress={start}>
-          Start the test
+          {t.startTest}
         </SlayButton>
         <SlayPressable accessibilityRole="link" hitSlop={8} onPress={() => router.navigate("/profile")}>
           <SlayText variant="small" weight="600" color={alpha.white50}>
-            ← Back to profile
+            {t.backToProfileLink}
           </SlayText>
         </SlayPressable>
       </Shell>
@@ -277,17 +276,17 @@ export function PlacementTest({ questions, currentLevel, availableLevels, mascot
             >
               {/* Upstream's one student-facing use of the admin orange: finishing early is the exception. */}
               <SlayText variant="small" weight="600" color={colors.neonOrange}>
-                Finish now
+                {t.finishNow}
               </SlayText>
             </SlayPressable>
           </View>
-          <ProgressBar value={((index + 1) / total) * 100} variant="cyan" animate={false} labelRight={`${index + 1} / ${total}`} />
+          <ProgressBar value={((index + 1) / total) * 100} variant="cyan" animate={false} labelRight={t.progress(index + 1, total)} />
         </View>
 
         <ScrollView key={question.id} style={styles.fill} contentContainerStyle={styles.question}>
           <Prompt text={question.prompt} />
 
-          <View accessibilityRole="radiogroup" accessibilityLabel="Answers" style={styles.options}>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t.answers} style={styles.options}>
             {order.map((optionIndex) => {
               const isPicked = pickedHere?.choice === optionIndex;
               const dimmed = pickedHere !== null && !isPicked;
@@ -326,14 +325,14 @@ export function PlacementTest({ questions, currentLevel, availableLevels, mascot
             ]}
           >
             <SlayText variant="small" weight="600" color={pickedHere?.choice === null ? colors.white : alpha.white60}>
-              I don&apos;t know
+              {t.dontKnow}
             </SlayText>
           </SlayPressable>
         </ScrollView>
 
         <View style={styles.footer} accessibilityLiveRegion="polite">
           <SlayText variant="small" color={alpha.white50}>
-            {submitting ? "Checking your answers…" : `${answeredCount} answered`}
+            {submitting ? t.checking : t.answered(answeredCount)}
           </SlayText>
           {error ? (
             <SlayText variant="small" weight="600" color={colors.neonPink} accessibilityRole="alert">
@@ -361,13 +360,13 @@ export function PlacementTest({ questions, currentLevel, availableLevels, mascot
     <Shell mascotImageUrl={mascotImageUrl} compact>
       <View style={styles.resultHead}>
         <SlayText variant="label" color={alpha.white50}>
-          Your English level
+          {t.resultTitle}
         </SlayText>
         <SlayText variant="display" weight="900" color={colors.limeGreen} style={styles.center} accessibilityRole="header">
           {KNOWLEDGE_LEVEL_LABELS[result.recommendedLevel]}
         </SlayText>
         <SlayText variant="body" color={alpha.white70} style={styles.center}>
-          {result.totalCorrect} of {result.totalQuestions} answers right ({percent(result.totalCorrect, result.totalQuestions)}%)
+          {t.answersRight(result.totalCorrect, result.totalQuestions, percent(result.totalCorrect, result.totalQuestions))}
         </SlayText>
       </View>
 
@@ -379,22 +378,22 @@ export function PlacementTest({ questions, currentLevel, availableLevels, mascot
             variant={score.passed ? "green" : "pink"}
             height={8}
             label={`${score.passed ? "✓ " : ""}${KNOWLEDGE_LEVEL_LABELS[score.level]}`}
-            labelRight={`${score.correct}/${score.total}`}
+            labelRight={t.score(score.correct, score.total)}
           />
         ))}
         <SlayText variant="label" color={alpha.white50} style={styles.plain}>
-          A level counts as passed at {PLACEMENT_PASS_PERCENT}% or more.
+          {t.passedAt(PLACEMENT_PASS_PERCENT)}
         </SlayText>
       </View>
 
       {startLevel && startLevel !== result.recommendedLevel ? (
         <SlayText variant="small" color={alpha.white60} style={styles.center}>
-          {KNOWLEDGE_LEVEL_LABELS[result.recommendedLevel]} has no districts yet — start with {KNOWLEDGE_LEVEL_LABELS[startLevel]}.
+          {t.noDistrictsYet(KNOWLEDGE_LEVEL_LABELS[result.recommendedLevel], KNOWLEDGE_LEVEL_LABELS[startLevel])}
         </SlayText>
       ) : null}
 
       <SlayButton variant="pink" size="lg" style={styles.wide} loading={apply.isPending} onPress={applyLevel}>
-        {!startLevel || alreadyThere ? "Go to the map" : `Play ${KNOWLEDGE_LEVEL_LABELS[startLevel]}`}
+        {!startLevel || alreadyThere ? t.goToMap : t.play(KNOWLEDGE_LEVEL_LABELS[startLevel])}
       </SlayButton>
       {error ? (
         <SlayText variant="small" weight="600" color={colors.neonPink} accessibilityRole="alert" style={styles.center}>
@@ -403,7 +402,7 @@ export function PlacementTest({ questions, currentLevel, availableLevels, mascot
       ) : null}
       <SlayPressable accessibilityRole="button" disabled={apply.isPending} hitSlop={8} onPress={start}>
         <SlayText variant="small" weight="600" color={alpha.white50}>
-          Take the test again
+          {t.takeAgain}
         </SlayText>
       </SlayPressable>
     </Shell>

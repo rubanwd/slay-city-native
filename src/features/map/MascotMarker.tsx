@@ -7,6 +7,7 @@ import { colors, withAlpha } from "@slay/tokens";
 
 import { useLoaderBob, useLoaderShadow } from "~/animations";
 import { SlayPressable } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 import { playSfx } from "~/lib/sfx";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 
@@ -33,6 +34,7 @@ export interface MascotMarkerProps {
  * touches through to the labels underneath.
  */
 export function MascotMarker({ x, y, source }: MascotMarkerProps) {
+  const t = useGameMessages();
   const { width, height } = useWindowDimensions();
   // The web's clamp(3.5rem, 12vmin, 5.5rem).
   const size = Math.min(88, Math.max(56, Math.min(width, height) * 0.12));
@@ -57,7 +59,7 @@ export function MascotMarker({ x, y, source }: MascotMarkerProps) {
     <Animated.View pointerEvents="box-none" style={[styles.wrap, { width: size }, glide]}>
       <SlayPressable
         accessibilityRole="button"
-        accessibilityLabel="Make Slay hiss"
+        accessibilityLabel={t.boot.hissHint}
         onPress={() => playSfx("snakeHiss")}
         style={({ pressed }) => pressed && styles.pressed}
       >

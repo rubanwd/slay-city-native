@@ -8,6 +8,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 import { imageSource } from "~/lib/imageSource";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -21,6 +22,7 @@ const WRONG_FLASH_MS = 500;
  * are shuffled once, when the task opens.
  */
 export function MatchingTask({ content, onComplete, actionLabel }: TaskProps<MatchingContent>) {
+  const t = useGameMessages().task;
   const { prompt, mode, pairs } = content;
   const [words] = useState<MatchingPair[]>(() => shuffle(pairs));
   const [matches] = useState<MatchingPair[]>(() => shuffle(pairs));
@@ -94,7 +96,7 @@ export function MatchingTask({ content, onComplete, actionLabel }: TaskProps<Mat
               <SlayPressable
                 key={pair.id}
                 accessibilityRole="button"
-                accessibilityLabel={mode === "word-to-image" ? `Picture ${matches.indexOf(pair) + 1}` : pair.match}
+                accessibilityLabel={mode === "word-to-image" ? t.matchingPicture(matches.indexOf(pair) + 1) : pair.match}
                 accessibilityState={{ disabled: isResolved || selectedWordId === null }}
                 disabled={isResolved || selectedWordId === null}
                 onPress={() => pickMatch(pair)}

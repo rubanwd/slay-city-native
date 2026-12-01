@@ -7,6 +7,7 @@ import { colors, radii, withAlpha } from "@slay/tokens";
 import { haptic } from "~/lib/haptics";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { useAppActive } from "~/hooks/useAppStateAwareInterval";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -56,6 +57,7 @@ const tick = () => haptic("tick");
  * rather than finishing unseen.
  */
 export function SimonSequenceTask({ content, onComplete, actionLabel }: TaskProps<SimonSequenceContent>) {
+  const t = useGameMessages().task;
   const { prompt, colors: tiles } = content;
   // Content is re-parsed every render; the pattern is fixed for the task's life.
   const [sequence] = useState(content.sequence);
@@ -99,10 +101,10 @@ export function SimonSequenceTask({ content, onComplete, actionLabel }: TaskProp
   };
 
   const status = {
-    watching: "Watch the pattern…",
-    input: `Your turn — tile ${input.length + 1} of ${sequence.length}`,
-    wrong: "Not quite that order.",
-    done: "You got it! 🎉",
+    watching: t.simonWatch,
+    input: t.simonYourTurn(input.length + 1, sequence.length),
+    wrong: t.simonFail,
+    done: t.simonSuccess,
   }[phase];
 
   return (
@@ -153,7 +155,7 @@ export function SimonSequenceTask({ content, onComplete, actionLabel }: TaskProp
       <TaskActions>
         {phase === "wrong" ? (
           <SlayButton variant="pink" size="md" onPress={retry}>
-            Watch again
+            {t.simonWatchAgain}
           </SlayButton>
         ) : null}
 

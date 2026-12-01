@@ -6,6 +6,7 @@ import { alpha, colors, radii } from "@slay/tokens";
 
 import { AppContainer } from "~/components/layout";
 import { SlayPressable, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 import { UnreadBadge } from "./UnreadBadge";
 
@@ -18,23 +19,22 @@ export interface HomeworkScreenProps {
 }
 
 function TopicCard({ topic }: { topic: HomeworkTopicSummary }) {
+  const t = useGameMessages().homework;
   const router = useRouter();
   const done = topic.totalModules > 0 && topic.passedModules >= topic.totalModules;
   const empty = topic.totalModules === 0;
-  const status = empty ? "Nothing to study yet" : done ? "Completed" : `${topic.passedModules}/${topic.totalModules} passed`;
-  const action = done ? "Review" : topic.passedModules > 0 ? "Continue" : "Start";
+  const status = empty ? t.nothingYet : done ? t.completed : t.passedOf(topic.passedModules, topic.totalModules);
+  const action = done ? t.review : topic.passedModules > 0 ? t.continue : t.start;
 
   return (
     <SlayPressable
       accessibilityRole="button"
-      accessibilityLabel={`${topic.title}, by ${topic.teacherUsername}. ${status}${
-        topic.unreadCount > 0 ? `. ${topic.unreadCount} unread` : ""
-      }`}
+      accessibilityLabel={t.topicCardLabel(topic.title, topic.teacherUsername, status, topic.unreadCount)}
       onPress={() => router.push({ pathname: "/homework/[topicId]", params: { topicId: topic.id } })}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <SlayText variant="label" weight="700" color={alpha.white50}>
-        By {topic.teacherUsername}
+        {t.byTeacher(topic.teacherUsername)}
       </SlayText>
       <View style={styles.titleRow}>
         <SlayText variant="bodyStrong" numberOfLines={1} style={styles.shrink}>
@@ -69,6 +69,7 @@ function TopicCard({ topic }: { topic: HomeworkTopicSummary }) {
  * homework history stays smooth; pull to refresh.
  */
 export function HomeworkScreen({ groupNames, topics, refreshing = false, onRefresh }: HomeworkScreenProps) {
+  const t = useGameMessages().homework;
   return (
     <AppContainer edges={["top"]}>
       <FlatList
@@ -83,7 +84,7 @@ export function HomeworkScreen({ groupNames, topics, refreshing = false, onRefre
         ListHeaderComponent={
           <View style={styles.header}>
             <SlayText variant="h2" weight="900" accessibilityRole="header">
-              Homework
+              {t.title}
             </SlayText>
             {groupNames.length > 0 ? (
               <SlayText variant="label" weight="700" color={colors.cyan}>
@@ -91,14 +92,14 @@ export function HomeworkScreen({ groupNames, topics, refreshing = false, onRefre
               </SlayText>
             ) : null}
             <SlayText variant="small" color={alpha.white50}>
-              Practice what your teacher assigned.
+              {t.subtitle}
             </SlayText>
           </View>
         }
         ListEmptyComponent={
           <View style={styles.empty}>
             <SlayText variant="small" color={alpha.white60} style={styles.center}>
-              No homework yet. Check back once your teacher assigns some.
+              {t.empty}
             </SlayText>
           </View>
         }

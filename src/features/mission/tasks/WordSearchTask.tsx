@@ -6,6 +6,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -101,6 +102,7 @@ function lineCells(a: Point, b: Point): Point[] | null {
  * header's How-to-play button already carries the same instructions.
  */
 export function WordSearchTask({ content, onComplete, actionLabel }: TaskProps<WordSearchContent>) {
+  const t = useGameMessages().task;
   const { prompt, size } = content;
   // Content is re-parsed every render; the board is generated once for the task's life.
   const [{ grid, placed }] = useState(() => generateGrid(content.words, size));
@@ -163,7 +165,7 @@ export function WordSearchTask({ content, onComplete, actionLabel }: TaskProps<W
                     <SlayPressable
                       key={key}
                       accessibilityRole="button"
-                      accessibilityLabel={`${letter}, row ${r + 1} column ${c + 1}`}
+                      accessibilityLabel={t.wordSearchCell(letter, r + 1, c + 1)}
                       accessibilityState={{ selected: isFirst }}
                       onPress={() => tapCell(r, c)}
                       style={[
@@ -199,7 +201,7 @@ export function WordSearchTask({ content, onComplete, actionLabel }: TaskProps<W
                 weight="700"
                 color={done ? colors.limeGreen : alpha.white70}
                 style={done ? styles.struck : undefined}
-                accessibilityLabel={done ? `${word}, found` : word}
+                accessibilityLabel={done ? t.wordSearchFound(word) : word}
               >
                 {word}
               </SlayText>
@@ -209,7 +211,7 @@ export function WordSearchTask({ content, onComplete, actionLabel }: TaskProps<W
       </View>
 
       {won ? (
-        <ResultBanner ok>Every word found! 🎉</ResultBanner>
+        <ResultBanner ok>{t.wordSearchSuccess}</ResultBanner>
       ) : (
         <SlayText variant="small" color={alpha.white60} style={styles.center}>
           Found {found.size} of {total}. Finish now to keep going — you&apos;ll earn a reward for the words you found.
@@ -218,7 +220,7 @@ export function WordSearchTask({ content, onComplete, actionLabel }: TaskProps<W
 
       <TaskActions>
         <SlayButton variant="green" size="lg" onPress={() => onComplete(rewardFraction)}>
-          {won ? actionLabel : `${actionLabel} (${found.size}/${total})`}
+          {won ? actionLabel : t.wordSearchProgress(actionLabel, found.size, total)}
         </SlayButton>
       </TaskActions>
     </View>

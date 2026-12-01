@@ -5,6 +5,7 @@ import { deleteTopicMessage, getTopicMessages, markTopicRead, postTopicMessage, 
 import { alpha, colors, fontFamilyByWeight, radii, typeScale, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 import { useAppActive } from "~/hooks/useAppStateAwareInterval";
 import { supabase } from "~/lib/supabase";
 
@@ -39,6 +40,9 @@ function formatTime(iso: string): string {
  * socket slept.
  */
 export function TopicChat({ topicId, currentUserId, initialMessages }: TopicChatProps) {
+  // `messages` below is the thread, so the dictionary goes by another name.
+  const copy = useGameMessages();
+  const t = copy.homework;
   const [messages, setMessages] = useState<TopicMessage[]>(initialMessages);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +94,7 @@ export function TopicChat({ topicId, currentUserId, initialMessages }: TopicChat
     const body = draft.trim();
     if (!body) return;
     if (body.length > MAX_BODY_LENGTH) {
-      setError(`Message must be ${MAX_BODY_LENGTH} characters or fewer.`);
+      setError(t.chatTooLong(MAX_BODY_LENGTH));
       return;
     }
     setError(null);
@@ -106,10 +110,10 @@ export function TopicChat({ topicId, currentUserId, initialMessages }: TopicChat
   };
 
   const remove = (message: TopicMessage) => {
-    Alert.alert("Delete this message?", undefined, [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t.chatDeleteConfirm, undefined, [
+      { text: copy.common.cancel, style: "cancel" },
       {
-        text: "Delete",
+        text: copy.common.delete,
         style: "destructive",
         onPress: async () => {
           const result = await deleteTopicMessage(supabase, message.id);
@@ -134,7 +138,7 @@ export function TopicChat({ topicId, currentUserId, initialMessages }: TopicChat
       >
         {messages.length === 0 ? (
           <SlayText variant="small" color={alpha.white50} style={styles.center}>
-            No messages yet. Ask a question or leave a note — everyone in the group will see it.
+            {t.chatEmpty}
           </SlayText>
         ) : (
           <>
@@ -145,13 +149,13 @@ export function TopicChat({ topicId, currentUserId, initialMessages }: TopicChat
                 style={styles.earlier}
               >
                 <SlayText variant="label" weight="700" color={colors.cyan}>
-                  {`Show earlier messages (${hidden})`}
+                  {t.chatShowEarlier(hidden)}
                 </SlayText>
               </SlayPressable>
             ) : null}
             {messages.slice(hidden).map((m) => {
               const mine = m.authorId === currentUserId;
-              const author = mine ? "You" : m.authorUsername;
+              const author = mine ? t.chatYou : m.authorUsername;
               return (
                 <View key={m.id} style={[styles.message, mine ? styles.mine : styles.theirs]}>
                   <View style={styles.meta}>
@@ -161,7 +165,7 @@ export function TopicChat({ topicId, currentUserId, initialMessages }: TopicChat
                     {m.authorIsTeacher ? (
                       <View style={styles.teacher}>
                         <SlayText variant="label" weight="700" color={colors.neonPink} style={styles.teacherText}>
-                          Teacher
+                          {t.chatTeacher}
                         </SlayText>
                       </View>
                     ) : null}
@@ -171,8 +175,8 @@ export function TopicChat({ topicId, currentUserId, initialMessages }: TopicChat
                   </View>
                   <SlayPressable
                     accessibilityRole={mine ? "button" : undefined}
-                    accessibilityLabel={`${author}: ${m.body}`}
-                    accessibilityHint={mine ? "Long-press to delete" : undefined}
+                    accessibilityLabel={t.chatMessageLabel(author, m.body)}
+                    accessibilityHint={mine ? t.chatLongPress : undefined}
                     disabled={!mine}
                     onLongPress={mine ? () => remove(m) : undefined}
                     style={[styles.bubble, mine ? styles.bubbleMine : m.authorIsTeacher ? styles.bubbleTeacher : styles.bubbleTheirs]}
@@ -199,16 +203,16 @@ export function TopicChat({ topicId, currentUserId, initialMessages }: TopicChat
           maxFontSizeMultiplier={1.5}
           value={draft}
           onChangeText={setDraft}
-          placeholder="Write a message…"
+          placeholder={t.chatPlaceholder}
           placeholderTextColor={alpha.white50}
           selectionColor={colors.neonPink}
-          accessibilityLabel="Message"
+          accessibilityLabel={t.chatLabel}
           multiline
           maxLength={MAX_BODY_LENGTH}
           style={styles.input}
         />
         <SlayButton variant="green" size="sm" loading={sending} disabled={!draft.trim()} onPress={send}>
-          Send
+          {copy.common.send}
         </SlayButton>
       </View>
     </View>

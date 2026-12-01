@@ -1,6 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE, matchLocale, studentLocaleFrom, type Locale } from "@slay/core";
+import {
+  DEFAULT_LOCALE,
+  getGameMessages,
+  isLocale,
+  LOCALE_COOKIE,
+  matchLocale,
+  studentLocaleFrom,
+  type GameMessages,
+  type Locale,
+} from "@slay/core";
 
 import { deleteSecureItem, readSecureItem, writeSecureItem } from "./secure-storage";
 
@@ -92,4 +101,17 @@ export function useParentLocale(): { locale: Locale; detected: Locale; manual: b
   const { chosen } = useLocalePreference();
   const detected = deviceLocale();
   return { locale: chosen ?? detected, detected, manual: chosen !== null };
+}
+
+/**
+ * The student game's dictionary in the language the student chose — the map, a
+ * mission and its tasks, the wardrobe, rewards, homework and the level test.
+ *
+ * Separate from `getMessages`, whose dictionary is a tracked copy of the web
+ * app's and covers only the parent console, the student profile and the tab
+ * bar. Mission *content* is not in either: the English a task shows is the
+ * lesson and comes from the database.
+ */
+export function useGameMessages(): GameMessages {
+  return getGameMessages(useStudentLocale());
 }

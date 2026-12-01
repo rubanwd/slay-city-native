@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { alpha } from "@slay/tokens";
 
 import { SlayButton, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "./TaskActions";
 import type { TaskRunnerProps } from "./taskContract";
@@ -16,6 +17,7 @@ import { TASKS } from "./taskRegistry";
  * in `taskRegistry.ts`, so the parallel task packages each touch one line.
  */
 export function TaskRunner({ taskType, content, onComplete, onSkip, actionLabel }: TaskRunnerProps) {
+  const t = useGameMessages().mission;
   // Only a real number may reach the caller as a fraction — a task may wire
   // `onComplete` straight to a button, which calls it with a press event.
   const complete = (rewardFraction?: unknown) =>
@@ -25,16 +27,17 @@ export function TaskRunner({ taskType, content, onComplete, onSkip, actionLabel 
 
   return (
     rendered ?? (
-      <UnsupportedTask onContinue={onSkip ?? (() => complete())} actionLabel={onSkip ? "Skip" : actionLabel} />
+      <UnsupportedTask onContinue={onSkip ?? (() => complete())} actionLabel={onSkip ? t.skipAction : actionLabel} />
     )
   );
 }
 
 function UnsupportedTask({ onContinue, actionLabel }: { onContinue: () => void; actionLabel: string }) {
+  const t = useGameMessages().mission;
   return (
     <View style={styles.unsupported}>
       <SlayText variant="body" color={alpha.white60} style={styles.center}>
-        This task type isn&apos;t available yet — skip ahead.
+        {t.unsupportedTask}
       </SlayText>
       <TaskActions>
         <SlayButton variant="green" size="lg" onPress={() => onContinue()} style={styles.full}>

@@ -4,14 +4,17 @@ import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
 import { Platform, StyleSheet, View } from "react-native";
 
+import { DEFAULT_LOCALE, getGameMessages } from "@slay/core";
 import { completeAuthLink, signInWithApple, startGoogleSignIn, type AuthResult } from "@slay/data";
 import { alpha, radii } from "@slay/tokens";
 
 import { GoogleIcon, SlayButton, SlayText } from "~/components/ui";
 import { getAuthRedirectUrl, parseAuthCallbackUrl } from "~/lib/authRedirect";
 import { supabase } from "~/lib/supabase";
+import { useGameMessages } from "~/lib/locale";
 
 import { AuthStatus } from "./AuthScreen";
+import type { AuthMode } from "./AuthForm";
 
 /**
  * Opens Google's consent page in a browser sheet and finishes with the URL it
@@ -38,7 +41,11 @@ export async function signInWithGoogle(): Promise<AuthResult> {
  * nonce and puts it in the identity token; Supabase gets the raw nonce and
  * checks the two match.
  */
-export async function signInWithAppleSheet(): Promise<AuthResult> {
+export async function signInWithAppleSheet(
+  // Not a hook: this runs outside React, so the caller passes the message it
+  // already has. The default keeps the authored English for a direct call.
+  noTokenError = getGameMessages(DEFAULT_LOCALE).auth.appleNoToken,
+): Promise<AuthResult> {
   const rawNonce = Crypto.randomUUID();
   const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
 
@@ -59,7 +66,7 @@ export async function signInWithAppleSheet(): Promise<AuthResult> {
   }
 
   if (!credential.identityToken) {
-    return { status: "error", error: "Sign in with Apple did not return an identity token." };
+    return { status: "error", error: noTokenError };
   }
   return signInWithApple(supabase, credential.identityToken, rawNonce);
 }
@@ -74,7 +81,8 @@ export async function signInWithAppleSheet(): Promise<AuthResult> {
  * successful sign-in needs no callback: the session changes and the route
  * guard takes the user on.
  */
-export function SocialSignIn({ mode }: { mode: "login" | "register" }) {
+export function SocialSignIn({ mode }: { mode: AuthMode }) {
+  const t = useGameMessages().auth;
   const appleAvailable = useQuery({
     queryKey: ["apple-authentication-available"],
     queryFn: () => AppleAuthentication.isAvailableAsync(),
@@ -83,7 +91,7 @@ export function SocialSignIn({ mode }: { mode: "login" | "register" }) {
   });
 
   const google = useMutation({ mutationFn: signInWithGoogle });
-  const apple = useMutation({ mutationFn: signInWithAppleSheet });
+  const apple = useMutation({ mutationFn: () => signInWithAppleSheet(t.appleNoToken) });
   const busy = google.isPending || apple.isPending;
 
   const last = apple.submittedAt > google.submittedAt ? apple : google;
@@ -123,7 +131,7 @@ export function SocialSignIn({ mode }: { mode: "login" | "register" }) {
         disabled={apple.isPending}
         onPress={() => google.mutate()}
       >
-        {mode === "register" ? "Sign up with Google" : "Continue with Google"}
+        {mode === "register" ? t.googleSignUp : t.googleContinue}
       </SlayButton>
 
       <AuthStatus error={error} />

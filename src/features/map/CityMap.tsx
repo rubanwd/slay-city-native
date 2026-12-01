@@ -9,6 +9,7 @@ import {
   MAP_ASPECT,
   MAX_VISIBLE_LOCATIONS,
   selectVisibleLocations,
+  type GameMessages,
 } from "@slay/core";
 import type { MapScreenData } from "@slay/data";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
@@ -17,6 +18,7 @@ import { useBannerDrop } from "~/animations";
 import { CoinAmount, FullScreenLoader, SlayButton, SlayPressable, SlayText, XpAmount } from "~/components/ui";
 import { useBootHold } from "~/lib/boot";
 import { imageSource } from "~/lib/imageSource";
+import { useGameMessages } from "~/lib/locale";
 import { playSfx } from "~/lib/sfx";
 
 import { MapBackground } from "./MapBackground";
@@ -41,14 +43,22 @@ export interface CityMapProps extends MapScreenData {
   restarting?: boolean;
 }
 
-function milestoneText(arrival: MapArrival | undefined, districtName: string | undefined): string | null {
+/**
+ * The banner the reward screen sends us back with, in the student's language.
+ * District and location names are authored content and are quoted as written.
+ */
+function milestoneText(
+  t: GameMessages["map"],
+  arrival: MapArrival | undefined,
+  districtName: string | undefined,
+): string | null {
   switch (arrival?.milestone) {
     case "level":
-      return arrival.name ? `🏆 Level cleared! Welcome to ${arrival.name}.` : "🏆 Level cleared! Amazing work.";
+      return arrival.name ? t.bannerLevel(arrival.name) : t.bannerLevelPlain;
     case "district":
-      return `🏙️ District cleared! Welcome to ${districtName ?? "the next district"}.`;
+      return t.bannerDistrict(districtName ?? t.bannerDistrictFallback);
     case "location":
-      return `✓ ${arrival.name ?? "Location"} complete!`;
+      return t.bannerLocation(arrival.name ?? t.bannerLocationFallback);
     default:
       return null;
   }
@@ -77,6 +87,8 @@ export function CityMap({
   onReplayLevel,
   restarting = false,
 }: CityMapProps) {
+  const messages = useGameMessages();
+  const t = messages.map;
   const locations = selectVisibleLocations(district?.locations ?? [], MAX_VISIBLE_LOCATIONS);
 
   // The mascot starts on the earliest stop that still has a mission, or on
@@ -90,7 +102,7 @@ export function CityMap({
   // "Nothing left to play here": a stop that still has a mission shows Start.
   const isCompleted = Boolean(selected && !selected.missionId && selected.state === "completed");
 
-  const [banner, setBanner] = useState(() => milestoneText(arrival, district?.name));
+  const [banner, setBanner] = useState(() => milestoneText(t, arrival, district?.name));
   useEffect(() => {
     if (!banner) return;
     const timer = setTimeout(() => setBanner(null), 4500);
@@ -110,7 +122,7 @@ export function CityMap({
   const [loadedBackground, setLoadedBackground] = useState<string | null>(null);
   const backgroundLoaded = !background || loadedBackground === district?.backgroundUrl;
   // The start-up loader stays until the art is on screen, so the map appears whole.
-  useBootHold(!backgroundLoaded, "Drawing the city…");
+  useBootHold(!backgroundLoaded, messages.boot.drawingCity);
 
   return (
     <View style={styles.screen}>
@@ -121,10 +133,10 @@ export function CityMap({
         <View style={styles.hud}>
           <View style={styles.hudPill}>
             <SlayText variant="small" weight="700">
-              Lvl {hud.level} · {hud.xp} XP
+              {t.hud(hud.level, hud.xp)}
             </SlayText>
           </View>
-          <CoinAmount value={hud.coins} variant="small" label={`${hud.coins} coins`} style={styles.hudPill} />
+          <CoinAmount value={hud.coins} variant="small" label={t.coins(hud.coins)} style={styles.hudPill} />
         </View>
       </View>
 
@@ -134,7 +146,7 @@ export function CityMap({
             {district.name}
             {isDistrictCompleted(district) ? (
               <SlayText variant="bodyStrong" weight="900" color={colors.limeGreen}>
-                {"  ✓ cleared"}
+                {`  ✓ ${t.districtCleared}`}
               </SlayText>
             ) : null}
           </SlayText>
@@ -195,7 +207,7 @@ export function CityMap({
         ) : null}
 
         {!backgroundLoaded ? (
-          <FullScreenLoader fullScreen={false} label="Loading map…" mascotImageUrl={mascotImageUrl} />
+          <FullScreenLoader fullScreen={false} label={t.loading} mascotImageUrl={mascotImageUrl} />
         ) : null}
 
         {banner ? (
@@ -207,12 +219,10 @@ export function CityMap({
         <View style={styles.panel}>
           <View style={styles.levelCard}>
             <SlayText variant="bodyStrong" weight="900" color={colors.limeGreen} style={styles.uppercase}>
-              🏆 {levelStatus.levelName} cleared!
+              {t.levelClearedTitle(levelStatus.levelName)}
             </SlayText>
             <SlayText variant="small" color={alpha.white70}>
-              {levelStatus.nextLevelName
-                ? `You finished every district here. ${levelStatus.nextLevelName} is coming soon — it opens automatically as soon as it has content.`
-                : "You finished every district in the city. That's the whole ladder!"}
+              {levelStatus.nextLevelName ? t.levelClearedNext(levelStatus.nextLevelName) : t.levelClearedLast}
             </SlayText>
             <SlayButton
               variant="ghost"
@@ -220,7 +230,7 @@ export function CityMap({
               onPress={() => onReplayLevel(levelStatus.levelName)}
               style={styles.replay}
             >
-              ↻ Play this level again
+              {t.replayLevel}
             </SlayButton>
           </View>
         </View>
@@ -235,7 +245,7 @@ export function CityMap({
             {selected.totalMissions > 0 ? (
               <View style={[styles.countPill, isCompleted && styles.countPillDone]}>
                 <SlayText variant="small" weight="700" color={isCompleted ? colors.limeGreen : alpha.white70}>
-                  {selected.missionsCompleted}/{selected.totalMissions} missions
+                  {t.missionsOf(selected.missionsCompleted, selected.totalMissions)}
                 </SlayText>
               </View>
             ) : null}
@@ -249,7 +259,7 @@ export function CityMap({
               </SlayText>
               <XpAmount value={`+${selected.totalXp}`} variant="small" />
               <SlayText variant="small" weight="700" color={alpha.white60}>
-                earned
+                {t.earned}
               </SlayText>
             </View>
           ) : null}
@@ -265,12 +275,12 @@ export function CityMap({
                   onStartMission(selected.missionId);
                 }}
               >
-                ▶ Start
+                {t.start}
               </SlayButton>
             ) : (
               <View style={[styles.grow, styles.doneBox]} accessibilityState={{ disabled: true }}>
                 <SlayText variant="bodyStrong" weight="800" color={withAlpha(colors.limeGreen, 0.7)} style={styles.uppercase}>
-                  {isCompleted ? "✓ Completed" : "Coming soon"}
+                  {isCompleted ? t.completed : t.comingSoon}
                 </SlayText>
               </View>
             )}
@@ -278,7 +288,7 @@ export function CityMap({
             {isCompleted ? (
               <SlayPressable
                 accessibilityRole="button"
-                accessibilityLabel="Restart location"
+                accessibilityLabel={t.restartLocation}
                 disabled={restarting}
                 onPress={() => onRestartLocation(selected.id, selected.name)}
                 style={({ pressed }) => [styles.restart, pressed && styles.restartPressed, restarting && styles.disabled]}

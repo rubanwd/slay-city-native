@@ -32,6 +32,7 @@ import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { useAppStateAwareInterval } from "~/hooks/useAppStateAwareInterval";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import type { TaskProps } from "../taskContract";
 import { cellAtPoint, steerToward, swipeDirection } from "./snakeSteer";
@@ -177,6 +178,8 @@ function step(prev: GameState, word: string, turn: Direction | undefined): GameS
  *   the web's portal does, so the mission's exit and skip stay reachable.
  */
 export function SnakeGameTask({ content, onComplete, actionLabel }: TaskProps<SnakeGameContent>) {
+  const messages = useGameMessages();
+  const t = messages.task;
   const { word, translation, prompt } = content;
   const { height: windowHeight } = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -291,7 +294,7 @@ export function SnakeGameTask({ content, onComplete, actionLabel }: TaskProps<Sn
       </View>
 
       {/* Each letter turns green as it's eaten; the next one breathes. */}
-      <View style={styles.word} accessible accessibilityLabel={`Next letter: ${word[game.collected] ?? "none"}`}>
+      <View style={styles.word} accessible accessibilityLabel={t.snakeNextLetter(word[game.collected] ?? t.snakeNoLetter)}>
         {word.split("").map((char, index) => (
           <WordTile
             key={index}
@@ -307,8 +310,8 @@ export function SnakeGameTask({ content, onComplete, actionLabel }: TaskProps<Sn
           <Animated.View style={shaking}>
             <View
               style={[styles.board, { width: board, height: board }, game.flashTicks > 0 && styles.boardFlash]}
-              accessibilityLabel="Snake board"
-              accessibilityHint="Tap where the snake should go, or swipe to turn it"
+              accessibilityLabel={t.snakeBoard}
+              accessibilityHint={t.snakeBoardHint}
               onStartShouldSetResponder={() => true}
               onMoveShouldSetResponder={() => true}
               onResponderTerminationRequest={() => false}
@@ -370,36 +373,35 @@ export function SnakeGameTask({ content, onComplete, actionLabel }: TaskProps<Sn
               {game.status === "idle" ? (
                 <>
                   <SlayText variant="h1" weight="900" style={styles.center}>
-                    Ready?
+                    {t.snakeReady}
                   </SlayText>
                   <SlayText variant="body" color={alpha.white70} style={styles.center}>
-                    Eat the letters in the word&apos;s order and avoid your own tail. Tap where the snake should go,
-                    swipe, or use the arrows — the edges wrap round.
+                    {t.snakeIntro}
                   </SlayText>
                   <SlayButton variant="green" size="lg" onPress={() => reset("playing")}>
-                    Start
+                    {t.snakeStart}
                   </SlayButton>
                 </>
               ) : game.status === "paused" ? (
                 <>
                   <SlayText variant="h1" weight="900" style={styles.center}>
-                    Paused
+                    {t.snakePaused}
                   </SlayText>
                   <SlayButton
                     variant="green"
                     size="lg"
                     onPress={() => setGame((prev) => ({ ...prev, status: "playing" }))}
                   >
-                    Resume
+                    {t.snakeResume}
                   </SlayButton>
                 </>
               ) : game.status === "dead" ? (
                 <>
                   <SlayText variant="h2" weight="900" color={colors.neonPink} style={styles.center}>
-                    Oops! Game over.
+                    {t.snakeOver}
                   </SlayText>
                   <SlayButton variant="pink" size="lg" onPress={() => reset("playing")}>
-                    Try Again
+                    {messages.common.retry}
                   </SlayButton>
                 </>
               ) : (
@@ -408,7 +410,7 @@ export function SnakeGameTask({ content, onComplete, actionLabel }: TaskProps<Sn
                     {word}
                   </SlayText>
                   <SlayText variant="body" color={alpha.white70} style={styles.center}>
-                    You collected every letter!
+                    {t.snakeCleared}
                   </SlayText>
                   <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
                     {actionLabel}

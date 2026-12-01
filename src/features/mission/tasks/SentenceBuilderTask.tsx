@@ -5,6 +5,7 @@ import { shuffle, type SentenceBuilderContent } from "@slay/core";
 import { alpha } from "@slay/tokens";
 
 import { SlayButton, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -12,6 +13,7 @@ import { Chip, ChipRow, ClearButton, Tray, TrayPlaceholder, Verdict } from "./Ar
 
 /** Port of upstream's `SentenceBuilderTask`: tap the words into the right order. */
 export function SentenceBuilderTask({ content, onComplete, actionLabel }: TaskProps<SentenceBuilderContent>) {
+  const t = useGameMessages().task;
   const { words, translation, prompt } = content;
   const chips = useMemo(() => {
     const base = words.map((text, id) => ({ id, text }));
@@ -41,7 +43,7 @@ export function SentenceBuilderTask({ content, onComplete, actionLabel }: TaskPr
 
       <Tray>
         {placed.length === 0 ? (
-          <TrayPlaceholder>Tap the words below…</TrayPlaceholder>
+          <TrayPlaceholder>{t.sentenceBuilderEmpty}</TrayPlaceholder>
         ) : (
           placed.map((id, index) => (
             <Chip
@@ -49,7 +51,7 @@ export function SentenceBuilderTask({ content, onComplete, actionLabel }: TaskPr
               label={text(id)}
               state={solved ? "solved" : "placed"}
               disabled={solved}
-              accessibilityLabel={`Remove ${text(id)}`}
+              accessibilityLabel={t.remove(text(id))}
               onPress={() => setPlaced((prev) => prev.filter((_, i) => i !== index))}
             />
           ))
@@ -72,7 +74,7 @@ export function SentenceBuilderTask({ content, onComplete, actionLabel }: TaskPr
       </ChipRow>
 
       {placed.length > 0 && !solved ? <ClearButton onPress={() => setPlaced([])} /> : null}
-      {solved ? <Verdict ok>Great sentence! 🎉</Verdict> : null}
+      {solved ? <Verdict ok>{t.sentenceBuilderSuccess}</Verdict> : null}
 
       <TaskActions>
         <SlayButton variant="green" size="lg" disabled={!solved} onPress={() => onComplete()}>

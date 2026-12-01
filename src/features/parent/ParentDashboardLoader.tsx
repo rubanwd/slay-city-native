@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { StyleSheet, View } from "react-native";
 
-import { getMessages } from "@slay/core";
+import { getGameMessages, getMessages } from "@slay/core";
 import { loadParentDashboard } from "@slay/data";
 import { alpha } from "@slay/tokens";
 
@@ -23,6 +23,9 @@ export const PARENT_DASHBOARD_QUERY_KEY = "parent-dashboard";
 export function ParentDashboardLoader() {
   const { locale } = useParentLocale();
   const strings = getMessages(locale);
+  // The parent console's screens speak `Messages`; its loaders have no entry
+  // there, so their two lines come from the native dictionary in the same language.
+  const native = getGameMessages(locale);
   const dashboard = useQuery({ queryKey: [PARENT_DASHBOARD_QUERY_KEY], queryFn: () => loadParentDashboard(supabase), refetchOnWindowFocus: true });
 
   if (dashboard.isPending) {
@@ -38,10 +41,10 @@ export function ParentDashboardLoader() {
       <AppContainer style={styles.center}>
         <View style={styles.message}>
           <SlayText variant="body" color={alpha.white60} style={styles.centerText}>
-            Could not load the dashboard. Check your connection and try again.
+            {native.parent.dashboardFailed}
           </SlayText>
           <SlayButton loading={dashboard.isFetching} onPress={() => dashboard.refetch()}>
-            Try again
+            {native.common.tryAgain}
           </SlayButton>
           <SignOutButton />
         </View>

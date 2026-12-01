@@ -10,6 +10,7 @@ import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 import { imageSource } from "~/lib/imageSource";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -32,6 +33,7 @@ interface Card {
  * pair is found.
  */
 export function MemoryCardsTask({ content, onComplete, actionLabel }: TaskProps<MemoryCardsContent>) {
+  const t = useGameMessages().task;
   const { prompt, mode, pairs } = content;
   const [cards] = useState<Card[]>(() =>
     shuffle(
@@ -93,7 +95,7 @@ export function MemoryCardsTask({ content, onComplete, actionLabel }: TaskProps<
               <SlayPressable
                 accessibilityRole="button"
                 accessibilityLabel={
-                  isUp ? (isPicture ? `Picture card ${index + 1}` : card.value) : `Card ${index + 1}, face down`
+                  isUp ? (isPicture ? t.memoryPicture(index + 1) : card.value) : t.memoryCard(index + 1)
                 }
                 accessibilityState={{ disabled: isUp }}
                 disabled={isUp}
@@ -124,7 +126,7 @@ export function MemoryCardsTask({ content, onComplete, actionLabel }: TaskProps<
         })}
       </View>
 
-      {won ? <ResultBanner ok>Every pair found! 🎉</ResultBanner> : null}
+      {won ? <ResultBanner ok>{t.memorySuccess}</ResultBanner> : null}
 
       <TaskActions>
         <SlayButton variant="green" size="lg" disabled={!won} onPress={() => onComplete()}>

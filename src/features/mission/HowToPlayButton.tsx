@@ -5,13 +5,18 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayPressable, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 /**
  * Port of upstream's `HowToPlayButton.tsx`: an "i" in the mission header that
  * shows the current task's instructions. The web's tooltip becomes a small
  * sheet here — a tap anywhere outside closes it, as an outside click does there.
+ *
+ * `text` arrives already translated (`GameMessages.task.instructions`); the
+ * heading and the close label follow the same language.
  */
 export function HowToPlayButton({ text }: { text: string }) {
+  const t = useGameMessages();
   const [open, setOpen] = useState(false);
   if (!text) return null;
 
@@ -19,7 +24,7 @@ export function HowToPlayButton({ text }: { text: string }) {
     <>
       <SlayPressable
         accessibilityRole="button"
-        accessibilityLabel="How to play"
+        accessibilityLabel={t.mission.howToPlay}
         accessibilityState={{ expanded: open }}
         hitSlop={4}
         onPress={() => setOpen(true)}
@@ -33,10 +38,10 @@ export function HowToPlayButton({ text }: { text: string }) {
       </SlayPressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} accessibilityRole="button" onPress={() => setOpen(false)} accessibilityLabel="Close">
+        <Pressable style={styles.backdrop} accessibilityRole="button" onPress={() => setOpen(false)} accessibilityLabel={t.common.close}>
           <View style={styles.card} accessibilityViewIsModal>
             <SlayText variant="label" color={colors.cyan} style={styles.title}>
-              How to play
+              {t.mission.howToPlay}
             </SlayText>
             <SlayText variant="small" color={alpha.white80}>
               {text}

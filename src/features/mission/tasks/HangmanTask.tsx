@@ -16,6 +16,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { useReducedMotion } from "~/hooks/useReducedMotion";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -44,6 +45,8 @@ type LastGuess = { letter: string; hits: number } | null;
  * blank they have no way to fill.
  */
 export function HangmanTask({ content, onComplete, actionLabel }: TaskProps<HangmanContent>) {
+  const messages = useGameMessages();
+  const t = messages.task;
   const { word, hint, translation } = content;
   const [guessed, setGuessed] = useState<Set<string>>(() => new Set());
   const [wrong, setWrong] = useState(0);
@@ -89,7 +92,7 @@ export function HangmanTask({ content, onComplete, actionLabel }: TaskProps<Hang
     <View style={styles.wrap}>
       <View style={styles.clueCard}>
         <SlayText variant="label" color={colors.cyan} style={styles.center} accessibilityRole="header">
-          Clue
+          {t.hangmanClue}
         </SlayText>
         {hint ? (
           <SlayText variant="h3" weight="700" style={styles.center}>
@@ -117,7 +120,7 @@ export function HangmanTask({ content, onComplete, actionLabel }: TaskProps<Hang
         </SlayText>
       </View>
 
-      <Animated.View style={[styles.word, shake]} accessible accessibilityLabel={`Word: ${spoken}`}>
+      <Animated.View style={[styles.word, shake]} accessible accessibilityLabel={t.hangmanWord(spoken)}>
         {letters.map((char, index) => {
           if (char.trim() === "") return <View key={index} style={styles.space} />;
           if (!guessable(char)) {
@@ -155,10 +158,10 @@ export function HangmanTask({ content, onComplete, actionLabel }: TaskProps<Hang
             accessibilityLiveRegion="polite"
           >
             {!last
-              ? `Found ${found} of ${toFind}`
+              ? t.hangmanFound(found, toFind)
               : last.hits > 0
-                ? `Yes! ${last.letter} is in the word${last.hits > 1 ? ` ×${last.hits}` : ""} · ${found}/${toFind}`
-                : `No ${last.letter} — you lost a heart`}
+                ? t.hangmanHit(last.letter, last.hits, found, toFind)
+                : t.hangmanMiss(last.letter)}
           </SlayText>
         </View>
       ) : null}
@@ -172,7 +175,7 @@ export function HangmanTask({ content, onComplete, actionLabel }: TaskProps<Hang
             style={styles.center}
             accessibilityLiveRegion="polite"
           >
-            {won ? "You saved the word! 🎉" : "Out of lives — the word is revealed."}
+            {won ? t.hangmanSuccess : t.hangmanLost}
           </SlayText>
           {won && translation ? (
             <SlayText variant="bodyStrong" weight="600" color={colors.cyan} style={styles.center}>
@@ -186,7 +189,7 @@ export function HangmanTask({ content, onComplete, actionLabel }: TaskProps<Hang
               </SlayButton>
             ) : (
               <SlayButton variant="pink" size="lg" onPress={reset}>
-                Try Again
+                {messages.common.retry}
               </SlayButton>
             )}
           </TaskActions>

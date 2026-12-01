@@ -7,6 +7,7 @@ import { alpha } from "@slay/tokens";
 
 import { AppContainer } from "~/components/layout";
 import { FullScreenLoader, SlayButton, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 import { supabase } from "~/lib/supabase";
 
 import { RewardScreen } from "./RewardScreen";
@@ -28,6 +29,8 @@ export interface CompletionResult {
  * it goes back to the map, as the web's server page redirects.
  */
 export function RewardLoader({ missionId, result }: { missionId: string; result: CompletionResult | null }) {
+  const messages = useGameMessages();
+  const t = messages.reward;
   const router = useRouter();
   const reward = useQuery({
     queryKey: ["reward", missionId],
@@ -37,7 +40,7 @@ export function RewardLoader({ missionId, result }: { missionId: string; result:
   if (reward.isPending) {
     return (
       <AppContainer>
-        <FullScreenLoader label="Loading your reward…" />
+        <FullScreenLoader label={t.loading} />
       </AppContainer>
     );
   }
@@ -51,17 +54,15 @@ export function RewardLoader({ missionId, result }: { missionId: string; result:
       <AppContainer style={styles.center}>
         <View style={styles.message}>
           <SlayText variant="body" color={alpha.white60} style={styles.centerText}>
-            {reward.isError
-              ? "Your rewards are saved, but this screen could not load. Check your connection and try again."
-              : "This mission isn't available."}
+            {reward.isError ? t.loadFailed : t.unavailable}
           </SlayText>
           {reward.isError ? (
             <SlayButton loading={reward.isFetching} onPress={() => reward.refetch()}>
-              Try again
+              {messages.common.tryAgain}
             </SlayButton>
           ) : null}
           <SlayButton variant="ghost" onPress={() => router.replace("/map")}>
-            Back to Map
+            {t.backToMap}
           </SlayButton>
         </View>
       </AppContainer>

@@ -7,12 +7,15 @@ import { alpha } from "@slay/tokens";
 
 import { AppContainer } from "~/components/layout";
 import { FullScreenLoader, SlayButton, SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 import { supabase } from "~/lib/supabase";
 
 import { MissionScreen } from "./MissionScreen";
 
 /** `/mission/[missionId]`: loads the mission (`loadMission`) and runs it. */
 export function MissionLoader({ missionId }: { missionId: string }) {
+  const messages = useGameMessages();
+  const t = messages.mission;
   const router = useRouter();
   const mission = useQuery({
     queryKey: ["mission", missionId],
@@ -25,7 +28,7 @@ export function MissionLoader({ missionId }: { missionId: string }) {
   if (mission.isPending) {
     return (
       <AppContainer>
-        <FullScreenLoader label="Loading mission…" />
+        <FullScreenLoader label={t.loading} />
       </AppContainer>
     );
   }
@@ -35,17 +38,15 @@ export function MissionLoader({ missionId }: { missionId: string }) {
       <AppContainer style={styles.center}>
         <View style={styles.message}>
           <SlayText variant="body" color={alpha.white60} style={styles.centerText}>
-            {mission.isError
-              ? "Could not load this mission. Check your connection and try again."
-              : "This mission isn't available."}
+            {mission.isError ? t.loadFailed : t.unavailable}
           </SlayText>
           {mission.isError ? (
             <SlayButton loading={mission.isFetching} onPress={() => mission.refetch()}>
-              Try again
+              {messages.common.tryAgain}
             </SlayButton>
           ) : null}
           <SlayButton variant="ghost" onPress={() => router.replace("/map")}>
-            Back to Map
+            {t.backToMap}
           </SlayButton>
         </View>
       </AppContainer>

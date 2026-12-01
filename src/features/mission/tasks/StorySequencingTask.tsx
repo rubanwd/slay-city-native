@@ -7,6 +7,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { imageSource } from "~/lib/imageSource";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -18,6 +19,7 @@ import { Verdict } from "./ArrangeParts";
  * button appears; until then it is *Check Order*, as on the web.
  */
 export function StorySequencingTask({ content, onComplete, actionLabel }: TaskProps<StorySequencingContent>) {
+  const t = useGameMessages().task;
   const { prompt, steps } = content;
   const correctOrder = useMemo(() => steps.map((s) => s.id), [steps]);
   const initial = useMemo(() => {
@@ -73,7 +75,7 @@ export function StorySequencingTask({ content, onComplete, actionLabel }: TaskPr
               <View style={styles.arrows}>
                 <SlayPressable
                   accessibilityRole="button"
-                  accessibilityLabel="Move up"
+                  accessibilityLabel={t.storyMoveUp}
                   hitSlop={4}
                   disabled={index === 0}
                   onPress={() => move(index, -1)}
@@ -85,7 +87,7 @@ export function StorySequencingTask({ content, onComplete, actionLabel }: TaskPr
                 </SlayPressable>
                 <SlayPressable
                   accessibilityRole="button"
-                  accessibilityLabel="Move down"
+                  accessibilityLabel={t.storyMoveDown}
                   hitSlop={4}
                   disabled={index === order.length - 1}
                   onPress={() => move(index, 1)}
@@ -101,7 +103,7 @@ export function StorySequencingTask({ content, onComplete, actionLabel }: TaskPr
         })}
       </View>
 
-      {checked ? <Verdict ok={isCorrect}>{isCorrect ? "Perfect order! 🎉" : "Not yet — keep rearranging."}</Verdict> : null}
+      {checked ? <Verdict ok={isCorrect}>{isCorrect ? t.storySuccess : t.storyFail}</Verdict> : null}
 
       <TaskActions>
         {isCorrect ? (
@@ -110,7 +112,7 @@ export function StorySequencingTask({ content, onComplete, actionLabel }: TaskPr
           </SlayButton>
         ) : (
           <SlayButton variant="pink" size="lg" onPress={() => setChecked(true)}>
-            Check Order
+            {t.storyCheck}
           </SlayButton>
         )}
       </TaskActions>

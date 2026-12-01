@@ -6,6 +6,7 @@ import { alpha, colors, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -23,6 +24,8 @@ import { VolumeHint } from "./SpeakerButtons";
  * (WP-3.5 AC2–3); the return key checks the answer (AC4).
  */
 export function SpellingBeeTask({ content, onComplete, actionLabel }: TaskProps<SpellingBeeContent>) {
+  const messages = useGameMessages();
+  const t = messages.task;
   const { word, audioUrl, translation, prompt } = content;
   const speak = useSpokenWord(word, audioUrl);
   const [played, setPlayed] = useState(0);
@@ -56,7 +59,7 @@ export function SpellingBeeTask({ content, onComplete, actionLabel }: TaskProps<
       <View style={styles.speaker}>
         <SlayPressable
           accessibilityRole="button"
-          accessibilityLabel="Play the word"
+          accessibilityLabel={t.play(t.theWord)}
           haptic
           onPress={play}
           style={({ pressed }) => [styles.speakerButton, pressed && styles.pressed]}
@@ -66,16 +69,16 @@ export function SpellingBeeTask({ content, onComplete, actionLabel }: TaskProps<
           </SlayText>
         </SlayPressable>
         <SlayText variant="small" color={alpha.white50} style={styles.center}>
-          Tap to hear it again
+          {t.spellingBeeAgain}
         </SlayText>
-        <VolumeHint played={played} what="the word" />
+        <VolumeHint played={played} what={t.theWord} />
       </View>
 
       <AnswerInput
-        accessibilityLabel="Your spelling"
+        accessibilityLabel={t.spellingBeeLabel}
         value={typed}
         onChangeText={(text) => !checked && setTyped(text)}
-        placeholder="Type what you hear"
+        placeholder={t.spellingBeePlaceholder}
         editable={!(checked && isCorrect)}
         autoCapitalize="none"
         returnKeyType="done"
@@ -88,16 +91,16 @@ export function SpellingBeeTask({ content, onComplete, actionLabel }: TaskProps<
         <ResultBanner ok={isCorrect}>
           {isCorrect
             ? translation
-              ? `Correct — ${translation}! 🎉`
-              : "Correct! 🎉"
-            : `Not quite — it's spelled "${word}".`}
+              ? t.spellingBeeSuccess(translation)
+              : t.correct
+            : t.spellingBeeFail(word)}
         </ResultBanner>
       ) : null}
 
       <TaskActions>
         {!checked ? (
           <SlayButton variant="pink" size="lg" disabled={!canCheck} onPress={check}>
-            Check
+            {messages.common.check}
           </SlayButton>
         ) : isCorrect ? (
           <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
@@ -105,7 +108,7 @@ export function SpellingBeeTask({ content, onComplete, actionLabel }: TaskProps<
           </SlayButton>
         ) : (
           <SlayButton variant="pink" size="lg" onPress={retry}>
-            Try Again
+            {messages.common.retry}
           </SlayButton>
         )}
       </TaskActions>

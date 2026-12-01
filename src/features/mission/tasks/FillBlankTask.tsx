@@ -6,6 +6,7 @@ import { alpha, colors, radii, typeScale, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { haptic } from "~/lib/haptics";
+import { useGameMessages } from "~/lib/locale";
 
 import { TaskActions } from "../TaskActions";
 import type { TaskProps } from "../taskContract";
@@ -24,6 +25,8 @@ const BLANK_PATTERN = /_{2,}/;
  * gap sits mid-sentence, and checks on the return key.
  */
 export function FillBlankTask({ content, onComplete, actionLabel }: TaskProps<FillBlankContent>) {
+  const messages = useGameMessages();
+  const t = messages.task;
   const { sentence, answer, options, translation } = content;
   const hasOptions = options.length >= 2;
 
@@ -115,10 +118,10 @@ export function FillBlankTask({ content, onComplete, actionLabel }: TaskProps<Fi
         </View>
       ) : (
         <AnswerInput
-          accessibilityLabel="The missing word"
+          accessibilityLabel={t.fillBlankLabel}
           value={typed}
           onChangeText={(text) => !checked && setTyped(text)}
-          placeholder="Type the missing word"
+          placeholder={t.fillBlankPlaceholder}
           editable={!checked}
           autoCapitalize="none"
           returnKeyType="done"
@@ -129,13 +132,13 @@ export function FillBlankTask({ content, onComplete, actionLabel }: TaskProps<Fi
       )}
 
       {checked ? (
-        <ResultBanner ok={isCorrect}>{isCorrect ? "Correct! 🎉" : `The answer is "${answer}".`}</ResultBanner>
+        <ResultBanner ok={isCorrect}>{isCorrect ? t.correct : t.fillBlankFail(answer)}</ResultBanner>
       ) : null}
 
       <TaskActions>
         {!checked ? (
           <SlayButton variant="pink" size="lg" disabled={!canCheck} onPress={check}>
-            Check
+            {messages.common.check}
           </SlayButton>
         ) : isCorrect ? (
           <SlayButton variant="green" size="lg" onPress={() => onComplete()}>
@@ -143,7 +146,7 @@ export function FillBlankTask({ content, onComplete, actionLabel }: TaskProps<Fi
           </SlayButton>
         ) : (
           <SlayButton variant="pink" size="lg" onPress={retry}>
-            Try Again
+            {messages.common.retry}
           </SlayButton>
         )}
       </TaskActions>

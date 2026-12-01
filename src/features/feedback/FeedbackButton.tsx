@@ -4,19 +4,15 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
-import { FEEDBACK_KINDS, feedbackKindLabel, MAX_MESSAGE_LENGTH, type FeedbackKind } from "@slay/core";
+import { FEEDBACK_KINDS, MAX_MESSAGE_LENGTH, type FeedbackKind } from "@slay/core";
 import { submitFeedbackReport } from "@slay/data";
 import { alpha, colors, fontFamilyByWeight, radii, typeScale, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { supabase, supabaseUrl } from "~/lib/supabase";
+import { useGameMessages } from "~/lib/locale";
 
 import { FeedbackImagePicker } from "./FeedbackImagePicker";
-
-const PLACEHOLDER: Record<FeedbackKind, string> = {
-  bug: "What went wrong? Where were you when it happened?",
-  feedback: "What would make SLAY CITY better?",
-};
 
 /**
  * Port of upstream's `feedback/FeedbackButton.tsx`: the Feedback & Bugs entry
@@ -25,6 +21,7 @@ const PLACEHOLDER: Record<FeedbackKind, string> = {
  * console's inbox.
  */
 export function FeedbackButton() {
+  const t = useGameMessages().feedback;
   const [open, setOpen] = useState(false);
 
   return (
@@ -45,7 +42,7 @@ export function FeedbackButton() {
           <Path d="M12 7v5M12 15h.01" stroke={colors.cyan} strokeWidth={2} strokeLinecap="round" />
         </Svg>
         <SlayText variant="small" weight="600" color={colors.cyan}>
-          Feedback &amp; Bugs
+          {t.open}
         </SlayText>
       </SlayPressable>
 
@@ -62,6 +59,8 @@ export function FeedbackButton() {
  * the backdrop close it, as Escape and an outside click do on the web.
  */
 function FeedbackSheet({ onClose }: { onClose: () => void }) {
+  const messages = useGameMessages();
+  const t = messages.feedback;
   const insets = useSafeAreaInsets();
   const [kind, setKind] = useState<FeedbackKind>("bug");
   const [message, setMessage] = useState("");
@@ -77,18 +76,18 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.fill}>
-        <Pressable style={styles.backdrop} accessibilityRole="button" onPress={onClose} accessibilityLabel="Close feedback">
+        <Pressable style={styles.backdrop} accessibilityRole="button" onPress={onClose} accessibilityLabel={t.close}>
           <Pressable
             style={[styles.sheet, { paddingBottom: 32 + insets.bottom }]}
             onPress={() => {}}
             accessibilityViewIsModal
-            accessibilityLabel="Feedback and bugs"
+            accessibilityLabel={t.title}
           >
             <View style={styles.header}>
               <SlayText variant="h3" weight="900" accessibilityRole="header">
-                Feedback &amp; Bugs
+                {t.open}
               </SlayText>
-              <SlayPressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={onClose} style={styles.close}>
+              <SlayPressable accessibilityRole="button" accessibilityLabel={messages.common.close} hitSlop={8} onPress={onClose} style={styles.close}>
                 <Svg width={14} height={14} viewBox="0 0 16 16" fill="none">
                   <Path d="M2 2l12 12M14 2L2 14" stroke={alpha.white40} strokeWidth={2} strokeLinecap="round" />
                 </Svg>
@@ -101,18 +100,18 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
                   💚
                 </SlayText>
                 <SlayText variant="bodyStrong" weight="700" accessibilityLiveRegion="polite">
-                  Thanks — we got it!
+                  {t.sent}
                 </SlayText>
                 <SlayText variant="small" color={alpha.white60} style={styles.center}>
-                  Your report is on its way to the team. We read every one.
+                  {t.sentBody}
                 </SlayText>
                 <SlayButton variant="green" onPress={onClose} style={styles.wide}>
-                  Done
+                  {messages.common.done}
                 </SlayButton>
               </View>
             ) : (
               <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-                <View style={styles.kinds} accessibilityLabel="Report type">
+                <View style={styles.kinds} accessibilityLabel={t.reportType}>
                   {FEEDBACK_KINDS.map((option) => {
                     const selected = kind === option;
                     return (
@@ -124,7 +123,7 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
                         style={[styles.kind, selected ? styles.kindSelected : styles.kindIdle]}
                       >
                         <SlayText variant="small" weight="700" color={selected ? colors.white : alpha.white60}>
-                          {feedbackKindLabel(option)}
+                          {t.kinds[option]}
                         </SlayText>
                       </SlayPressable>
                     );
@@ -133,16 +132,16 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
 
                 <View style={styles.field}>
                   <SlayText variant="label" color={alpha.white50}>
-                    What happened?
+                    {t.whatHappened}
                   </SlayText>
                   <TextInput
                     maxFontSizeMultiplier={1.5}
                     value={message}
                     onChangeText={(text) => setMessage(text.slice(0, MAX_MESSAGE_LENGTH))}
-                    placeholder={PLACEHOLDER[kind]}
+                    placeholder={kind === "bug" ? t.bugPlaceholder : t.ideaPlaceholder}
                     placeholderTextColor={alpha.white50}
                     selectionColor={colors.cyan}
-                    accessibilityLabel="What happened?"
+                    accessibilityLabel={t.whatHappened}
                     multiline
                     numberOfLines={5}
                     maxLength={MAX_MESSAGE_LENGTH}
@@ -178,7 +177,7 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
                   disabled={!message.trim() || uploading}
                   onPress={() => send.mutate()}
                 >
-                  Send report
+                  {t.send}
                 </SlayButton>
               </ScrollView>
             )}

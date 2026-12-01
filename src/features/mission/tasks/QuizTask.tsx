@@ -5,6 +5,7 @@ import type { QuizContent } from "@slay/core";
 import { alpha, radii } from "@slay/tokens";
 
 import { imageSource } from "~/lib/imageSource";
+import { useGameMessages } from "~/lib/locale";
 
 import type { TaskProps } from "../taskContract";
 import { ChoiceTask } from "./ChoiceTask";
@@ -16,6 +17,7 @@ import { TaskPrompt } from "./TaskText";
  * answer turns green, a wrong pick pink) before the student continues.
  */
 export function QuizTask({ content, onComplete, actionLabel }: TaskProps<QuizContent>) {
+  const t = useGameMessages().task;
   const { question, imageUrl, options, correctIndex } = content;
   const image = imageSource(imageUrl);
 
@@ -24,7 +26,7 @@ export function QuizTask({ content, onComplete, actionLabel }: TaskProps<QuizCon
       layout="list"
       options={options}
       correctIndex={correctIndex}
-      successText="You got this! 🎉"
+      successText={t.quizSuccess}
       onComplete={onComplete}
       actionLabel={actionLabel}
       header={() => (

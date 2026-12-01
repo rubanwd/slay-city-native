@@ -7,6 +7,7 @@ import { alpha } from "@slay/tokens";
 import { AppContainer } from "~/components/layout";
 import { FullScreenLoader, SlayButton, SlayText } from "~/components/ui";
 import { SignOutButton } from "~/features/auth";
+import { useGameMessages } from "~/lib/locale";
 import { supabase } from "~/lib/supabase";
 
 import { ProfileScreen } from "./ProfileScreen";
@@ -18,12 +19,14 @@ import { PROFILE_QUERY_KEY } from "./queryKeys";
  * never depend on the network.
  */
 export function ProfileLoader() {
+  const messages = useGameMessages();
+  const t = messages.profile;
   const profile = useQuery({ queryKey: [PROFILE_QUERY_KEY], queryFn: () => loadProfile(supabase) });
 
   if (profile.isPending) {
     return (
       <AppContainer>
-        <FullScreenLoader label="Loading profile…" />
+        <FullScreenLoader label={t.loading} />
       </AppContainer>
     );
   }
@@ -33,10 +36,10 @@ export function ProfileLoader() {
       <AppContainer style={styles.center}>
         <View style={styles.message}>
           <SlayText variant="body" color={alpha.white60} style={styles.centerText}>
-            Could not load your profile. Check your connection and try again.
+            {t.loadFailed}
           </SlayText>
           <SlayButton loading={profile.isFetching} onPress={() => profile.refetch()}>
-            Try again
+            {messages.common.tryAgain}
           </SlayButton>
           <SignOutButton />
         </View>

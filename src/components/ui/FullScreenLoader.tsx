@@ -7,6 +7,7 @@ import { alpha, colors, withAlpha } from "@slay/tokens";
 
 import { useLoaderBob, useLoaderDot, useLoaderShadow } from "~/animations";
 import { imageSource } from "~/lib/imageSource";
+import { useGameMessages } from "~/lib/locale";
 import { playSfx } from "~/lib/sfx";
 
 import { SlayPressable } from "./SlayPressable";
@@ -36,13 +37,15 @@ const DOT_DELAYS_MS = [0, 180, 360] as const;
  * more fun with a hiss. Reduce Motion stops every loop (the hooks own that).
  */
 export function FullScreenLoader({ label, fullScreen = true, mascot = true, mascotImageUrl = DEFAULT_MASCOT_IMAGE }: FullScreenLoaderProps) {
+  const t = useGameMessages().boot;
+  // "Slay City" is the brand, not copy: it reads the same in every language.
   const caption = label ?? (mascot ? "Slay City" : undefined);
   const source = mascot ? imageSource(mascotImageUrl) ?? imageSource(DEFAULT_MASCOT_IMAGE) : null;
 
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel={label ?? "Loading…"}
+      accessibilityLabel={label ?? t.loading}
       accessibilityLiveRegion="polite"
       style={[fullScreen ? styles.screen : styles.overlay, mascot ? styles.roomy : styles.tight]}
     >
@@ -62,13 +65,14 @@ export function FullScreenLoader({ label, fullScreen = true, mascot = true, masc
 }
 
 function BobbingMascot({ source }: { source: NonNullable<ReturnType<typeof imageSource>> }) {
+  const t = useGameMessages().boot;
   const bob = useLoaderBob();
   const shadow = useLoaderShadow();
   return (
     <View style={styles.mascot}>
       <SlayPressable
         accessibilityRole="button"
-        accessibilityLabel="Make Slay hiss"
+        accessibilityLabel={t.hissHint}
         onPress={() => playSfx("snakeHiss")}
         style={({ pressed }) => pressed && styles.pressed}
       >

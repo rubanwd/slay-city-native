@@ -5,6 +5,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-na
 import { alpha, colors, radii, withAlpha, type TextVariant } from "@slay/tokens";
 
 import { useReducedMotion } from "~/hooks/useReducedMotion";
+import { useGameMessages } from "~/lib/locale";
 import { SlayPressable } from "./SlayPressable";
 import { SlayText } from "./SlayText";
 
@@ -108,6 +109,7 @@ function useCountUp(to: number, reducedMotion: boolean, duration = COUNT_UP_MS) 
  * that clips its children.
  */
 export function StreakBadge({ count, size = "md", tooltip, style }: StreakBadgeProps) {
+  const t = useGameMessages().profile;
   const sizeConfig = SIZES[size];
   const reducedMotion = useReducedMotion();
   const display = useCountUp(count, reducedMotion);
@@ -123,9 +125,7 @@ export function StreakBadge({ count, size = "md", tooltip, style }: StreakBadgeP
     };
   }, [open]);
 
-  const tip =
-    tooltip ??
-    `${count}-day streak! Log in and complete at least one mission every day to keep it going.`;
+  const tip = tooltip ?? t.streakHint(count);
 
   return (
     <View style={[styles.anchor, style]}>
@@ -139,7 +139,7 @@ export function StreakBadge({ count, size = "md", tooltip, style }: StreakBadgeP
 
       <SlayPressable
         accessibilityRole="button"
-        accessibilityLabel={`${count} day streak`}
+        accessibilityLabel={t.streak(count)}
         accessibilityHint={tip}
         hitSlop={size === "sm" ? SM_HIT_SLOP : undefined}
         onPress={() => setOpen((wasOpen) => !wasOpen)}

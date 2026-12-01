@@ -4,6 +4,7 @@ import { alpha, colors } from "@slay/tokens";
 
 import { AppContainer, Section } from "~/components/layout";
 import { SlayText } from "~/components/ui";
+import { useGameMessages } from "~/lib/locale";
 
 import { SignOutButton } from "./SignOutButton";
 
@@ -12,15 +13,16 @@ import { SignOutButton } from "./SignOutButton";
  * so an admin who signs in on the phone is told where to go instead.
  */
 export function AdminNotice() {
+  const t = useGameMessages().auth;
   return (
     <AppContainer style={styles.center}>
       <Section py="sm">
         <SlayText variant="label" color={colors.neonPink}>
-          Admin
+          {t.adminBadge}
         </SlayText>
-        <SlayText variant="h1">The admin console is on the web</SlayText>
+        <SlayText variant="h1">{t.adminTitle}</SlayText>
         <SlayText variant="body" color={alpha.white60}>
-          Content, users and settings are managed in the browser. Log in there with this account.
+          {t.adminBody}
         </SlayText>
         <SignOutButton />
       </Section>

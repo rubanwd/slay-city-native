@@ -3,13 +3,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BackHandler, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { taskTypeInstructions, type MissionTaskType, type MissionTaskViewModel } from "@slay/core";
+import type { GameMessages, MissionTaskType, MissionTaskViewModel } from "@slay/core";
 import { completeHomeworkGrammar, completeHomeworkVocab } from "@slay/data";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { AppContainer } from "~/components/layout";
 import { ProgressBar, SlayButton, SlayPressable, SlayText, XpAmount } from "~/components/ui";
 import { HowToPlayButton, TaskRunner } from "~/features/mission";
+import { useGameMessages } from "~/lib/locale";
 import { supabase } from "~/lib/supabase";
 
 import { HOMEWORK_QUERY_KEY } from "./queryKeys";
@@ -19,29 +20,35 @@ const IMMERSIVE_TASK_TYPES: MissionTaskType[] = ["snake_game", "bubble_pop"];
 
 export type StudyKind = "vocab" | "grammar";
 
-/** Upstream's two flows differ only in these words and the RPC they record a pass with. */
-const KINDS = {
-  vocab: {
-    title: "Learn the Words",
-    unit: "word",
-    passed: "You've passed these words.",
-    card: "Word",
-    test: "Word Test",
-    doneTitle: "Words passed!",
-    doneText: "You learned every word and finished the test. Your teacher can see it too.",
-    complete: completeHomeworkVocab,
-  },
-  grammar: {
-    title: "Learn the Grammar",
-    unit: "rule",
-    passed: "You've passed this grammar.",
-    card: "Rule",
-    test: "Grammar Test",
-    doneTitle: "Grammar passed!",
-    doneText: "You studied every rule and finished the test. Your teacher can see it too.",
-    complete: completeHomeworkGrammar,
-  },
-} as const;
+/** Upstream's two flows differ only in the RPC they record a pass with. */
+const COMPLETE = { vocab: completeHomeworkVocab, grammar: completeHomeworkGrammar } as const;
+
+/**
+ * The words each flow says, pulled from the student's dictionary so both read
+ * in their language. The cards themselves are the English being learned and
+ * come from the database.
+ */
+function wordsFor(kind: StudyKind, t: GameMessages["homework"]) {
+  return kind === "vocab"
+    ? {
+        title: t.learnWords,
+        intro: t.introWords,
+        passed: t.passedWords,
+        cardOf: t.wordOf,
+        test: t.wordTest,
+        doneTitle: t.wordsPassed,
+        doneText: t.wordsPassedBody,
+      }
+    : {
+        title: t.learnGrammar,
+        intro: t.introRules,
+        passed: t.passedGrammar,
+        cardOf: t.ruleOf,
+        test: t.grammarTest,
+        doneTitle: t.grammarPassed,
+        doneText: t.grammarPassedBody,
+      };
+}
 
 export interface StudyFlowProps<Card extends { id: string }> {
   kind: StudyKind;
@@ -61,8 +68,9 @@ export interface StudyFlowProps<Card extends { id: string }> {
 type FlowMode = "intro" | "cards" | "test" | "done";
 
 function ExitButton({ onPress }: { onPress: () => void }) {
+  const t = useGameMessages().homework;
   return (
-    <SlayPressable accessibilityRole="button" accessibilityLabel="Exit" hitSlop={4} onPress={onPress} style={styles.exit}>
+    <SlayPressable accessibilityRole="button" accessibilityLabel={t.exit} hitSlop={4} onPress={onPress} style={styles.exit}>
       <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
         <Path d="M2 2l12 12M14 2L2 14" stroke={alpha.white70} strokeWidth={2} strokeLinecap="round" />
       </Svg>
@@ -90,14 +98,16 @@ export function StudyFlow<Card extends { id: string }>({
   onExit,
   renderCard,
 }: StudyFlowProps<Card>) {
-  const words = KINDS[kind];
+  const messages = useGameMessages();
+  const t = messages.homework;
+  const words = wordsFor(kind, t);
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<FlowMode>("intro");
   const [cardIndex, setCardIndex] = useState(0);
   const [taskIndex, setTaskIndex] = useState(0);
 
   const save = useMutation({
-    mutationFn: () => words.complete(supabase, topicId),
+    mutationFn: () => COMPLETE[kind](supabase, topicId),
     onSuccess: (result) => {
       if (!result.ok) return;
       // The list's "passed" counts and this topic's badge both changed.
@@ -164,8 +174,7 @@ export function StudyFlow<Card extends { id: string }>({
             {words.title}
           </SlayText>
           <SlayText variant="small" color={alpha.white60}>
-            {totalCards} {words.unit}
-            {totalCards === 1 ? "" : "s"} to study, then a {totalTasks}-task test.
+            {words.intro(totalCards, totalTasks)}
           </SlayText>
           {passed ? (
             <View style={styles.passed}>
@@ -178,7 +187,7 @@ export function StudyFlow<Card extends { id: string }>({
             </View>
           ) : null}
           <SlayButton variant="green" size="lg" onPress={start}>
-            {passed ? "Study Again" : "Start"}
+            {passed ? t.studyAgain : t.start}
           </SlayButton>
         </ScrollView>
       </AppContainer>
@@ -193,7 +202,7 @@ export function StudyFlow<Card extends { id: string }>({
           <View style={styles.headerRow}>
             <ExitButton onPress={onExit} />
             <SlayText variant="label" weight="700" color={alpha.white50} numberOfLines={1} style={styles.shrink}>
-              {words.card} {cardIndex + 1} of {totalCards}
+              {words.cardOf(cardIndex + 1, totalCards)}
             </SlayText>
             <SlayText variant="small" weight="700" color={alpha.white50}>
               {cardIndex + 1}/{totalCards}
@@ -203,7 +212,7 @@ export function StudyFlow<Card extends { id: string }>({
         </View>
         <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
           <View key={currentCard.id}>
-            {renderCard(currentCard, nextCard, isLast ? (totalTasks > 0 ? "Start Test" : "Finish") : "Next")}
+            {renderCard(currentCard, nextCard, isLast ? (totalTasks > 0 ? t.startTest : t.finish) : messages.common.next)}
           </View>
         </ScrollView>
       </AppContainer>
@@ -221,7 +230,7 @@ export function StudyFlow<Card extends { id: string }>({
               {words.test}
             </SlayText>
             <View style={styles.headerRight}>
-              <HowToPlayButton text={taskTypeInstructions(currentTask.taskType)} />
+              <HowToPlayButton text={messages.task.instructions[currentTask.taskType]} />
               <SlayText variant="small" weight="700" color={alpha.white50}>
                 {taskIndex + 1}/{totalTasks}
               </SlayText>
@@ -236,7 +245,7 @@ export function StudyFlow<Card extends { id: string }>({
             key={currentTask.id}
             taskType={currentTask.taskType}
             content={currentTask.content}
-            actionLabel={isLast ? "Finish" : "Next"}
+            actionLabel={isLast ? t.finish : messages.common.next}
             onComplete={nextTask}
           />
         </ScrollView>
@@ -256,10 +265,10 @@ export function StudyFlow<Card extends { id: string }>({
           {words.doneTitle}
         </SlayText>
         <SlayText variant="body" color={alpha.white60} style={styles.center} accessibilityLiveRegion="polite">
-          {save.isPending ? "Saving your progress…" : words.doneText}
+          {save.isPending ? t.saving : words.doneText}
         </SlayText>
         {!save.isPending && xpEarned > 0 ? (
-          <XpAmount value={`+${xpEarned} XP`} label={`Earned ${xpEarned} XP`} variant="h3" style={styles.xp} />
+          <XpAmount value={t.earnedXp(xpEarned)} label={t.earnedXpLabel(xpEarned)} variant="h3" style={styles.xp} />
         ) : null}
         {error ? (
           <SlayText variant="body" color={colors.neonPink} accessibilityRole="alert" style={styles.center}>
@@ -268,15 +277,15 @@ export function StudyFlow<Card extends { id: string }>({
         ) : null}
         {error ? (
           <SlayButton variant="pink" onPress={() => save.mutate()}>
-            Try Again
+            {messages.common.retry}
           </SlayButton>
         ) : null}
         <View style={styles.actions}>
           <SlayButton variant="green" style={styles.grow} onPress={start}>
-            Study Again
+            {t.studyAgain}
           </SlayButton>
           <SlayButton variant="ghost" style={styles.grow} onPress={onExit}>
-            Back to Topic
+            {t.backToTopic}
           </SlayButton>
         </View>
       </ScrollView>

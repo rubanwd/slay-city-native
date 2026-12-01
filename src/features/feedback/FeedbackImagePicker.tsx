@@ -11,6 +11,7 @@ import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayButton, SlayPressable, SlayText } from "~/components/ui";
 import { supabase } from "~/lib/supabase";
+import { useGameMessages } from "~/lib/locale";
 
 import { prepareScreenshot } from "./prepareScreenshot";
 
@@ -35,6 +36,7 @@ export interface FeedbackImagePickerProps {
  * again — offers the Settings app; the report can always go without pictures.
  */
 export function FeedbackImagePicker({ value, onChange, disabled = false, onUploadingChange }: FeedbackImagePickerProps) {
+  const t = useGameMessages().feedback;
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
@@ -51,7 +53,7 @@ export function FeedbackImagePicker({ value, onChange, disabled = false, onUploa
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       setBlocked(!permission.canAskAgain);
-      setError("SLAY CITY needs access to your photos to attach screenshots. You can still send the report without them.");
+      setError(t.photoPermission);
       return;
     }
 
@@ -73,10 +75,10 @@ export function FeedbackImagePicker({ value, onChange, disabled = false, onUploa
       );
       onChange([...value, ...urls]);
       if (result.assets.length > picked.length) {
-        setError(`Only ${MAX_IMAGES} images per report — the extra ones were skipped.`);
+        setError(t.tooManyImages(MAX_IMAGES));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed.");
+      setError(err instanceof Error ? err.message : t.uploadFailed);
     } finally {
       busy(false);
     }
@@ -85,16 +87,16 @@ export function FeedbackImagePicker({ value, onChange, disabled = false, onUploa
   return (
     <View style={styles.box}>
       <SlayText variant="label" color={alpha.white50}>
-        Screenshots (optional, up to {MAX_IMAGES})
+        {t.screenshotsLabel(MAX_IMAGES)}
       </SlayText>
 
       <View style={styles.row}>
         {value.map((url, index) => (
           <View key={url} style={styles.thumb}>
-            <Image source={{ uri: url }} style={styles.thumbImage} contentFit="cover" accessibilityLabel={`Screenshot ${index + 1}`} />
+            <Image source={{ uri: url }} style={styles.thumbImage} contentFit="cover" accessibilityLabel={t.screenshot(index + 1)} />
             <SlayPressable
               accessibilityRole="button"
-              accessibilityLabel={`Remove screenshot ${index + 1}`}
+              accessibilityLabel={t.removeScreenshot(index + 1)}
               disabled={disabled}
               hitSlop={8}
               onPress={() => onChange(value.filter((item) => item !== url))}
@@ -110,7 +112,7 @@ export function FeedbackImagePicker({ value, onChange, disabled = false, onUploa
         {remaining > 0 ? (
           <SlayPressable
             accessibilityRole="button"
-            accessibilityLabel={uploading ? "Uploading screenshots…" : "Add screenshot"}
+            accessibilityLabel={uploading ? t.uploading : t.addScreenshot}
             disabled={disabled || uploading}
             onPress={() => void pick()}
             style={({ pressed }) => [styles.thumb, styles.add, pressed && styles.addPressed, (disabled || uploading) && styles.dim]}
@@ -125,7 +127,7 @@ export function FeedbackImagePicker({ value, onChange, disabled = false, onUploa
                   <Path d="M21 16l-5-5-6 6" stroke={alpha.white50} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
                 </Svg>
                 <SlayText variant="label" weight="700" color={alpha.white50}>
-                  Add
+                  {t.add}
                 </SlayText>
               </>
             )}
@@ -140,7 +142,7 @@ export function FeedbackImagePicker({ value, onChange, disabled = false, onUploa
       ) : null}
       {blocked ? (
         <SlayButton variant="ghost" size="sm" onPress={() => void Linking.openSettings()}>
-          Open Settings
+          {t.openSettings}
         </SlayButton>
       ) : null}
     </View>

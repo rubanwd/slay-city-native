@@ -179,10 +179,38 @@ and resume without losing state.
 
 ## Language
 
-Per the root manual, and unchanged on mobile: mission content, authored content and
-knowledge-level names stay **English** — the English is the lesson. Translated
-surfaces are the parent console in full, and on the student side only the profile
-screen and the tab bar.
+Per the root manual: mission content, authored content and knowledge-level names
+stay **English** — the English is the lesson. That means the words, sentences,
+questions, options and clues a task shows; every district, location, mission,
+topic and wardrobe-item name; and the rungs of the ladder (`Beginner`,
+`Elementary`, …).
+
+**Everything else the app says follows the reader's language.** The parent
+console in full, and on the student side the whole game: the tab bar, the
+profile, the map, a mission run and all 34 task types — the goal banner, the
+how-to-play line, the buttons, the verdicts, the dialogs — the wardrobe, the
+reward screen, homework, the level test, and the loaders, error cards and
+accessibility labels they share.
+
+> **Explicit override of the root manual — `OD-3`, approved 2026-12-01.** The
+> web repository translates only its parent console plus the student's profile
+> and tab bar. A phone is a personal device a child picks a language on and
+> expects to keep; a half-translated game reads as a bug, and that is how it was
+> reported. The web app is unchanged — this is native-only scope, not a change
+> to the shared rule that the lesson stays English.
+
+The parent console and the student's profile and tab bar read from `Messages`
+(`getMessages`), a **tracked copy** of the web app's dictionary. The rest of the
+game reads from `GameMessages` (`getGameMessages`, or the `useGameMessages`
+hook), which is this repository's own and is **not** tracked — see
+`packages/core/src/features/i18n/game.ts` for why it sits beside `Messages`
+rather than inside it.
+
+Adding a screen string means adding a key to `GameMessages` and to all three
+dictionaries. `game.test.ts` fails if a language is missing one, if two
+languages disagree about a key's shape, or if the English how-to-play lines
+drift from the tracked `TASK_INSTRUCTIONS` they mirror. Never put authored or
+mission content in a dictionary — it comes from the database.
 
 ## Definition of done
 

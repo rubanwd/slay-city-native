@@ -1,20 +1,10 @@
 import { StyleSheet, Switch, View } from "react-native";
 
-import type { Locale } from "@slay/core";
+import { getGameMessages, type Locale } from "@slay/core";
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
 import { SlayText } from "~/components/ui";
 import { setHapticsEnabled, useHapticsEnabled } from "~/lib/haptics";
-
-/**
- * The card's words. Native-only — the web has no vibration, so `@slay/core`'s
- * messages have no entry for it — translated here in the same three languages.
- */
-const STRINGS: Record<Locale, { title: string; hint: string }> = {
-  en: { title: "Vibration", hint: "A buzz on taps, answers and rewards." },
-  uk: { title: "Вібрація", hint: "Легка вібрація на дотиках, відповідях і нагородах." },
-  ru: { title: "Вибрация", hint: "Лёгкая вибрация на нажатиях, ответах и наградах." },
-};
 
 /**
  * The global haptics switch (WP-6.3): one toggle on every role's profile,
@@ -22,20 +12,22 @@ const STRINGS: Record<Locale, { title: string; hint: string }> = {
  */
 export function HapticsCard({ locale }: { locale: Locale }) {
   const enabled = useHapticsEnabled();
-  const strings = STRINGS[locale];
+  // Takes the locale as a prop: every role's profile shows this card, and each
+  // resolves its own language (a parent's follows the phone, a student's does not).
+  const strings = getGameMessages(locale).profile;
 
   return (
     <View style={styles.card}>
       <View style={styles.text}>
         <SlayText variant="label" color={alpha.white50}>
-          {strings.title}
+          {strings.hapticsTitle}
         </SlayText>
         <SlayText variant="small" color={alpha.white50}>
-          {strings.hint}
+          {strings.hapticsHint}
         </SlayText>
       </View>
       <Switch
-        accessibilityLabel={strings.title}
+        accessibilityLabel={strings.hapticsTitle}
         value={enabled}
         onValueChange={(value) => void setHapticsEnabled(value)}
         trackColor={{ false: alpha.white15, true: withAlpha(colors.limeGreen, 0.5) }}

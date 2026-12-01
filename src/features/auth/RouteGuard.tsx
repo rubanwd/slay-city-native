@@ -11,6 +11,7 @@ import { useSession } from "~/hooks/useSession";
 import { useBootHold } from "~/lib/boot";
 import { decideRoute, type GuardDecision } from "~/lib/routeGuard";
 import { supabase } from "~/lib/supabase";
+import { useGameMessages } from "~/lib/locale";
 
 import { SignOutButton } from "./SignOutButton";
 
@@ -24,6 +25,8 @@ export const ACCOUNT_QUERY_KEY = "account";
  * protected screen is never shown, not even for the frame before a redirect.
  */
 export function RouteGuard({ children }: { children: ReactNode }) {
+  const messages = useGameMessages();
+  const t = messages.auth;
   const router = useRouter();
   const pathname = usePathname();
   const { next } = useGlobalSearchParams<{ next?: string | string[] }>();
@@ -48,7 +51,7 @@ export function RouteGuard({ children }: { children: ReactNode }) {
       });
 
   // Start-up waits for the decision; an account error lets the retry show.
-  useBootHold(decision.kind === "redirect" || (decision.kind === "wait" && !account.isError), "Signing in…");
+  useBootHold(decision.kind === "redirect" || (decision.kind === "wait" && !account.isError), t.signingIn);
 
   const redirectTo = decision.kind === "redirect" ? decision.to : null;
   useEffect(() => {
@@ -63,10 +66,10 @@ export function RouteGuard({ children }: { children: ReactNode }) {
           {decision.kind === "wait" && account.isError ? (
             <View style={styles.error}>
               <SlayText variant="body" color={alpha.white60} style={styles.center}>
-                Could not load your account. Check your connection and try again.
+                {t.accountLoadFailed}
               </SlayText>
               <SlayButton onPress={() => account.refetch()} loading={account.isFetching}>
-                Try again
+                {messages.common.tryAgain}
               </SlayButton>
               <SignOutButton />
             </View>

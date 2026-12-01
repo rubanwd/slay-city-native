@@ -5,6 +5,8 @@ import Svg, { Path } from "react-native-svg";
 
 import { alpha, colors, radii, withAlpha } from "@slay/tokens";
 
+import { useGameMessages } from "~/lib/locale";
+
 import { SlayButton } from "./SlayButton";
 import { SlayPressable } from "./SlayPressable";
 import { SlayText } from "./SlayText";
@@ -36,14 +38,15 @@ export interface RewardModalProps {
  * the modal's fade.
  */
 export function RewardModal({ open, onClose, title, image, description, rewards, action }: RewardModalProps) {
+  const t = useGameMessages().reward;
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.backdrop} accessibilityRole="button" onPress={onClose} accessibilityLabel="Close reward">
+      <Pressable style={styles.backdrop} accessibilityRole="button" onPress={onClose} accessibilityLabel={t.modalClose}>
         {/* A press inside the panel must not reach the backdrop. */}
-        <Pressable style={styles.panel} onPress={() => {}} accessibilityViewIsModal accessibilityLabel="Reward">
+        <Pressable style={styles.panel} onPress={() => {}} accessibilityViewIsModal accessibilityLabel={t.modalTitle}>
           <SlayPressable
             accessibilityRole="button"
-            accessibilityLabel="Close reward"
+            accessibilityLabel={t.modalClose}
             hitSlop={8}
             onPress={onClose}
             style={styles.close}
@@ -94,7 +97,7 @@ export function RewardModal({ open, onClose, title, image, description, rewards,
           <View style={styles.action}>
             {action ?? (
               <SlayButton variant="pink" size="lg" onPress={onClose}>
-                Continue
+                {t.modalContinue}
               </SlayButton>
             )}
           </View>
