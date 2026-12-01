@@ -75,10 +75,35 @@ repository.
 
 `preview` and `production` are EAS Update channels (`expo-updates`, `WP-8.5`).
 **Every merge to `main` publishes an over-the-air update to `production`**
-(`.github/workflows/ota.yml`, after lint, type-check and tests pass). An
-installed build checks on launch, downloads in the background and runs the new
-JavaScript on the **next** launch — so a tester closes and reopens the app
-twice to see a fix.
+(`.github/workflows/ota.yml`, after lint, type-check and tests pass).
+
+### Why launch waits a moment for an update
+
+`updates.fallbackToCacheTimeout` in `app.json` is **5000 ms**. On every cold
+launch the app asks for the newest update for its runtime and waits up to five
+seconds before falling back to what it already has. In the common case the
+answer is "nothing new" and launch carries on after one round trip; the full
+five seconds is only ever spent downloading an update that is actually there.
+
+It is set because of what happens **without** it. At `0` — the default — the
+app always launches the bundle it already holds and downloads the new one in
+the background for the *next* launch. For someone who already has the app that
+only costs a relaunch, but a **first install runs the JavaScript baked into the
+store build**, which is as old as that build. On 2026-12-01 the store held a
+build from 2026-11-29, so a tester who installed the app that day saw two-day
+old screens and no amount of relaunching looked like a fix — it looked like the
+release had failed. Five seconds of the native splash is the price of a first
+install being current, and it is paid on wifi right after a ~50 MB download
+from Play, where a ~6 MB update is the smaller half of the wait.
+
+Keep it a value a child will sit through. The wait happens **before**
+JavaScript starts, so what is on screen is the static native splash, not the
+animated loader in `src/lib/boot.tsx` — ten seconds of a frozen picture reads
+as a hang. `src/lib/appConfig.test.ts` fails if the key goes missing or leaves that range.
+
+A relaunch is still what applies an update that arrived too late for the
+timeout, so a tester watching for a specific fix should still close and reopen
+the app once.
 
 `runtimeVersion` uses the `fingerprint` policy: the runtime is a hash of the
 native project, so an update is only offered to builds with the same native
