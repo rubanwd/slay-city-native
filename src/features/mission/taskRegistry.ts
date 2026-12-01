@@ -31,6 +31,7 @@ import {
   parseStorySequencingContent,
   parseTrueFalseContent,
   parseVocabularyContent,
+  parseWordMatchContent,
   parseWordScrambleContent,
   parseWordSearchContent,
   type MissionTaskType,
@@ -69,6 +70,7 @@ import { SpotTheDifferenceTask } from "./tasks/SpotTheDifferenceTask";
 import { StorySequencingTask } from "./tasks/StorySequencingTask";
 import { TrueFalseTask } from "./tasks/TrueFalseTask";
 import { VocabularyTask } from "./tasks/VocabularyTask";
+import { WordMatchTask } from "./tasks/WordMatchTask";
 import { WordScrambleTask } from "./tasks/WordScrambleTask";
 import { WordSearchTask } from "./tasks/WordSearchTask";
 
@@ -78,7 +80,7 @@ import { WordSearchTask } from "./tasks/WordSearchTask";
  * so a mission is never blocked by a task that hasn't been ported.
  *
  * All 32 types are here as of WP-3.6, plus the three language-practice types
- * (listen_catch, error_detective, role_play); a type the database gains later adds one
+ * (listen_catch, error_detective, role_play) and the word_match board; a type the database gains later adds one
  * line: `type: defineTask(parseTypeContent, TypeTask)`.
  */
 export const TASKS: Partial<Record<MissionTaskType, TaskRenderer>> = {
@@ -114,6 +116,7 @@ export const TASKS: Partial<Record<MissionTaskType, TaskRenderer>> = {
   story_sequencing: defineTask(parseStorySequencingContent, StorySequencingTask),
   true_false: defineTask(parseTrueFalseContent, TrueFalseTask),
   vocabulary: defineTask(parseVocabularyContent, VocabularyTask),
+  word_match: defineTask(parseWordMatchContent, WordMatchTask),
   word_scramble: defineTask(parseWordScrambleContent, WordScrambleTask),
   word_search: defineTask(parseWordSearchContent, WordSearchTask),
 };

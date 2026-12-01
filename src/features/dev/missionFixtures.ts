@@ -8,6 +8,34 @@ import type { Json } from "@slay/core/types";
  */
 const CONTENT: [MissionTaskType, Json][] = [
   [
+    "word_match",
+    {
+      prompt: "Match the pictures and collect the words!",
+      words: [
+        { word: "Doctor", translation: "лікар", emoji: "🩺" },
+        { word: "Nurse", translation: "медсестра", emoji: "💉" },
+        { word: "Teacher", translation: "вчитель", emoji: "🧑‍🏫" },
+        { word: "Driver", translation: "водій", emoji: "🚌" },
+        { word: "Cook", translation: "кухар", emoji: "🧑‍🍳" },
+      ],
+    },
+  ],
+  [
+    "word_match",
+    {
+      prompt: "Find the English words for the goals!",
+      goalMode: "translation",
+      words: [
+        { word: "Hello", translation: "привіт" },
+        { word: "Goodbye", translation: "до побачення" },
+        { word: "Friend", translation: "друг" },
+        { word: "Please", translation: "будь ласка" },
+      ],
+      perTarget: 4,
+      moves: 6,
+    },
+  ],
+  [
     "listen_catch",
     { sentence: "Can I have a glass of water, please?", distractors: ["cup", "milk"], translation: "Можна мені склянку води, будь ласка?" },
   ],

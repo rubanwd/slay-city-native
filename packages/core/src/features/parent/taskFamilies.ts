@@ -30,6 +30,7 @@ const FAMILY_BY_TASK_TYPE: Record<MissionTaskType, TaskFamily> = {
   rhyme_match: "words",
   antonym_match: "words",
   emoji_decode: "words",
+  word_match: "words",
 
   quiz: "sentences",
   true_false: "sentences",

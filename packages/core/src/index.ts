@@ -35,6 +35,7 @@
 export * from "./features/mission/languageTasks";
 export * from "./features/mission/missionReward";
 export * from "./features/mission/snakeGrid";
+export * from "./features/mission/wordMatch";
 export * from "./features/mission/wordPuzzle";
 export * from "./features/mission/taskUtils";
 export * from "./features/mission/types";
